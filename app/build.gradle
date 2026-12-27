@@ -28,4 +28,6 @@ dependencies {
 	// FastScroll 设置页自带的 RecyclerView：
 	// LSPosed 类加载器隔离下无法复用宿主进程的 AndroidX 类，必须随模块打包（含传递依赖与资源）。
 	implementation 'androidx.recyclerview:recyclerview:1.2.1'
+	// DexKit: 运行时按特征定位被混淆的类/方法，替代按版本号 hardcode 的混淆名映射表。
+	implementation 'org.luckypray:dexkit:2.3.0'
 }
