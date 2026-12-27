@@ -39,10 +39,11 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
-    packaging {
+    packagingOptions {
         // so 以未压缩方式存放。DexKitLoader 需要从模块 APK 里把 libdexkit.so 解压出来
         // 再 System.load（宿主进程的 native 搜索路径里没有我们的 so，直接 loadLibrary 会
         // 抛 UnsatisfiedLinkError）。
+        // 注意：本仓库是 AGP 7.0.2，只认 packagingOptions，不认 AGP 8 的 packaging。
         jniLibs {
             useLegacyPackaging true
         }
