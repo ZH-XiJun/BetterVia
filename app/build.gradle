@@ -1,9 +1,26 @@
 apply plugin: 'com.android.application'
 
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
 android {
     compileSdkVersion 33
     buildToolsVersion "33.0.0"
     
+    signingConfigs {
+        debug {
+            if (keystoreProperties.getProperty('keyStoreFile') != null) {
+                storeFile rootProject.file(keystoreProperties.getProperty('keyStoreFile'))
+                storePassword keystoreProperties.getProperty('keyStorePassword')
+                keyAlias keystoreProperties.getProperty('keyAlias')
+                keyPassword keystoreProperties.getProperty('keyAliasPassword')
+            }
+        }
+    }
+
     defaultConfig {
         applicationId "com.jiguro.bettervia"
         minSdkVersion 21
@@ -14,6 +31,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
