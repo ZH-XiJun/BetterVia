@@ -52,6 +52,17 @@ public final class DexKitProbe {
     private static String probe(Context context) {
         DexKitBridge bridge = null;
         try {
+            // 1) 先加载模块自己的 libdexkit.so（DexKit 2.3.0 的 aar 只有 so，
+            //    没有加载代码；模块被注入宿主进程后 native 搜索路径指向宿主 lib，
+            //    直接调 native 会抛 UnsatisfiedLinkError）。
+            String moduleApk = utils.ModuleApk.path(context);
+            if (moduleApk == null) {
+                return "DexKit FAIL: 无法确定模块 APK 路径";
+            }
+            if (!utils.DexKitLoader.ensureLoaded(context, moduleApk)) {
+                return "DexKit FAIL: libdexkit.so 加载失败: " + utils.DexKitLoader.failureReason();
+            }
+            // 2) 扫描**宿主**（Via）的 APK —— 要分析的是 Via 的 dex，不是模块的。
             String apkPath = context.getApplicationInfo().sourceDir;
             bridge = DexKitBridge.create(apkPath);
             if (bridge == null) {
