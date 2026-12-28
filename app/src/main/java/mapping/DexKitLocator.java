@@ -4,12 +4,17 @@ import android.content.Context;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindClass;
+import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.ClassMatcher;
+import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.ClassData;
 import org.luckypray.dexkit.result.ClassDataList;
+import org.luckypray.dexkit.result.MethodData;
+import org.luckypray.dexkit.result.MethodDataList;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -24,31 +29,45 @@ import utils.ModuleApk;
  * 索引的静态混淆名表里。作者不更新新版本，表就全错（实测 7.7.0 上 74 个 key 只有 23 个
  * 还能名义解析）。
  *
- * 这里做的是“运行时兜底”：当 mapper 给出的类名/方法名在宿主里找不到时，
- * 用 DexKit 按行为特征（字符串常量等）把真实的混淆名找回来。
+ * 两种模式：
+ *   1. 宿主版本在 mapper 支持范围内：mapper 为主，DexKit 只做兜底（补 mapper 解析不到的 key）；
+ *   2. 宿主版本不在支持范围内：全部走 DexKit，mapper 完全不参与
+ *      （见 {@link #locateAll(Context, int)}）。
  *
  * 设计原则：
- *   1. 不替代 mapper，只补 mapper 的洞。mapper 能用的 key 不跑 DexKit；
- *   2. 特征只有命中唯一结果才采用，命中 0 个或多个都放弃（宁可漏，不可错）；
- *   3. 结果缓存在进程内（同一个 key 只查一次）；DexKit 桥只创建一次复用；
- *   4. 整个流程任何异常都被吃掉，绝不影响宿主启动。
+ *   1. 特征只有命中唯一结果才采用，命中 0 个或多个都放弃（宁可漏，不可错）；
+ *   2. 结果缓存在进程内（同一个 key 只查一次）；DexKit 桥只创建一次复用；
+ *   3. 整个流程任何异常都被吃掉，绝不影响宿主启动。
  */
 public final class DexKitLocator {
-
     private DexKitLocator() {}
 
     // ---- 全局状态（进程内单例）----
     private static volatile DexKitBridge sBridge;
     private static volatile boolean sBridgeTried;
     private static volatile boolean sBridgeReady;
+    /** 桥初始化失败时的重试计数（避免早期时序问题导致永久失败，也避免无限重试） */
+    private static volatile int sBridgeAttempts;
+    private static final int MAX_BRIDGE_ATTEMPTS = 5;
 
     /** key -> 已定位结果 */
     private static final Map<ViaClassMapping.ClassMethodKey, ViaClassMapping.ClassMethodMapping>
             sCache = new HashMap<ViaClassMapping.ClassMethodKey, ViaClassMapping.ClassMethodMapping>();
-
     /** 查过但没结果（不重复查） */
     private static final Set<ViaClassMapping.ClassMethodKey> sMisses =
             new HashSet<ViaClassMapping.ClassMethodKey>();
+    /** key -> 定位到的方法的参数类型列表（供 METHOD_PARAM 派生用） */
+    private static final Map<ViaClassMapping.ClassMethodKey, List<String>> sParams =
+            new HashMap<ViaClassMapping.ClassMethodKey, List<String>>();
+
+    /** 全 DexKit 模式的整体结果缓存（按宿主版本） */
+    private static Map<ViaClassMapping.ClassMethodKey, ViaClassMapping.ClassMethodMapping>
+            sAllCache = null;
+    private static int sAllCacheVersion = Integer.MIN_VALUE;
+
+    /** 空占位：key 存在但没定位到（避免回退到 mapper 的默认枚举名） */
+    private static final ViaClassMapping.ClassMethodMapping EMPTY_MAPPING =
+            new ViaClassMapping.ClassMethodMapping("", "", "");
 
     public static boolean isAvailable() {
         return sBridgeReady;
@@ -83,7 +102,7 @@ public final class DexKitLocator {
             if (!ensureBridge(context)) {
                 return null;
             }
-            ViaClassMapping.ClassMethodMapping result = resolve(feature);
+            ViaClassMapping.ClassMethodMapping result = resolve(key, feature, context);
             synchronized (sCache) {
                 if (result != null) {
                     sCache.put(key, result);
@@ -108,58 +127,135 @@ public final class DexKitLocator {
         }
     }
 
+    /**
+     * 全 DexKit 模式：按特征定位全部 key（不走 mapper）。
+     *
+     * 未定位到的 key 一律放进空占位（className = ""），这样调用方
+     * {@link ViaClassMapping#getClassName} 不会回退到枚举里的静态类名。
+     *
+     * @param hostVersion 宿主实际版本码（用于缓存失效判定）
+     * @return 完整 map（每个 key 都有条目，可能为空占位）
+     */
+    public static Map<ViaClassMapping.ClassMethodKey, ViaClassMapping.ClassMethodMapping>
+            locateAll(Context context, int hostVersion) {
+        synchronized (sCache) {
+            if (sAllCache != null && sAllCacheVersion == hostVersion) {
+                return sAllCache;
+            }
+        }
+        Map<ViaClassMapping.ClassMethodKey, ViaClassMapping.ClassMethodMapping> out =
+                new HashMap<
+                        ViaClassMapping.ClassMethodKey,
+                        ViaClassMapping.ClassMethodMapping>();
+        int located = 0;
+        for (ViaClassMapping.ClassMethodKey key : ViaClassMapping.ClassMethodKey.values()) {
+            ViaClassMapping.ClassMethodMapping m = locate(key, context);
+            if (m != null) {
+                out.put(key, m);
+                located++;
+            } else {
+                out.put(key, EMPTY_MAPPING);
+            }
+        }
+        synchronized (sCache) {
+            sAllCache = out;
+            sAllCacheVersion = hostVersion;
+        }
+        LogUtils.log(
+                "[BetterVia-DexKit] locateAll host=" + hostVersion + " located=" + located
+                        + "/" + ViaClassMapping.ClassMethodKey.values().length);
+        return out;
+    }
+
+    /**
+     * 全空占位 map：每个 key 都有条目但类名/方法名都是 ""。
+     * 用在「不支持宿主 + DexKit 定位失败」的兜底 —— 保证不会回退到 mapper 的静态类名。
+     */
+    public static Map<ViaClassMapping.ClassMethodKey, ViaClassMapping.ClassMethodMapping>
+            emptyAll() {
+        Map<ViaClassMapping.ClassMethodKey, ViaClassMapping.ClassMethodMapping> out =
+                new HashMap<
+                        ViaClassMapping.ClassMethodKey,
+                        ViaClassMapping.ClassMethodMapping>();
+        for (ViaClassMapping.ClassMethodKey key : ViaClassMapping.ClassMethodKey.values()) {
+            out.put(key, EMPTY_MAPPING);
+        }
+        return out;
+    }
+
     /** 清空缓存（换了宿主版本 / 重启之后重新定位）。 */
     public static void reset() {
         synchronized (sCache) {
             sCache.clear();
             sMisses.clear();
+            sParams.clear();
+            sAllCache = null;
+            sAllCacheVersion = Integer.MIN_VALUE;
+            sBridgeAttempts = 0;
+            sBridgeTried = false;
         }
     }
 
     // ------------------------------------------------------------------
-
     private static synchronized boolean ensureBridge(Context context) {
         if (sBridgeTried) {
             return sBridgeReady;
         }
+        if (sBridgeAttempts >= MAX_BRIDGE_ATTEMPTS) {
+            sBridgeTried = true;
+            return sBridgeReady;
+        }
+        sBridgeAttempts++;
         sBridgeTried = true;
         try {
             String moduleApk = ModuleApk.path(context);
             if (moduleApk == null) {
                 LogUtils.log("[BetterVia-DexKit] module apk path is null");
+                sBridgeTried = false; // 允许下次重试
                 return false;
             }
             if (!DexKitLoader.ensureLoaded(context, moduleApk)) {
                 LogUtils.log(
                         "[BetterVia-DexKit] libdexkit.so not loaded: "
                                 + DexKitLoader.failureReason());
+                sBridgeTried = false; // 允许下次重试
                 return false;
             }
             String hostApk = context.getApplicationInfo().sourceDir;
             sBridge = DexKitBridge.create(hostApk);
             sBridgeReady = sBridge != null;
             LogUtils.log("[BetterVia-DexKit] bridge ready=" + sBridgeReady);
+            if (!sBridgeReady) {
+                sBridgeTried = false;
+            }
             return sBridgeReady;
         } catch (Throwable t) {
             LogUtils.log("[BetterVia-DexKit] bridge init failed: " + t);
             sBridgeReady = false;
+            sBridgeTried = false; // 允许下次重试
             return false;
         }
     }
 
-    private static ViaClassMapping.ClassMethodMapping resolve(LocatorFeature f) {
+    private static ViaClassMapping.ClassMethodMapping resolve(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f, Context context) {
         switch (f.kind) {
             case STRING:
-                return findByStrings(f);
+                return findByStrings(key, f);
             case SUPERCLASS:
-                return findBySuperClass(f);
+                return findBySuperClass(key, f);
+            case METHOD:
+                return findByMethod(key, f);
+            case METHOD_PARAM:
+                return findByMethodParam(key, f, context);
             default:
                 return null;
         }
     }
 
     /** 用字符串常量特征定位：全部字符串都出现在同一个类里，且唯一命中。 */
-    private static ViaClassMapping.ClassMethodMapping findByStrings(LocatorFeature f) {
+    private static ViaClassMapping.ClassMethodMapping findByStrings(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f) {
         DexKitBridge bridge = sBridge;
         if (bridge == null || f.strings == null || f.strings.length == 0) {
             return null;
@@ -184,7 +280,8 @@ public final class DexKitLocator {
     }
 
     /** 用父类特征定位。 */
-    private static ViaClassMapping.ClassMethodMapping findBySuperClass(LocatorFeature f) {
+    private static ViaClassMapping.ClassMethodMapping findBySuperClass(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f) {
         DexKitBridge bridge = sBridge;
         if (bridge == null || f.superClass == null) {
             return null;
@@ -202,9 +299,184 @@ public final class DexKitLocator {
     }
 
     /**
-     * 对 mapper 的 map 做一次 DexKit 兜底补全。
+     * 用方法签名特征定位：先用 DexKit 按返回类型过滤，再在 Java 侧按参数类型
+     * （支持 "*" 通配）精确比对。唯一命中才采用。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByMethod(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null) {
+            return null;
+        }
+        MethodMatcher matcher = MethodMatcher.create();
+        if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
+            matcher.returnType(f.returnType);
+        }
+        if (f.methodHint != null && !f.methodHint.isEmpty()) {
+            matcher.name(f.methodHint);
+        }
+        MethodDataList methods = bridge.findMethod(FindMethod.create().matcher(matcher));
+        if (methods == null || methods.isEmpty()) {
+            LogUtils.log("[BetterVia-DexKit] method " + key.name() + " matched 0 methods");
+            return null;
+        }
+        MethodData hit = null;
+        int matchCount = 0;
+        for (MethodData md : methods) {
+            // 参数类型统一走 getDescriptor() 解析：getParamTypeNames() 返回的是
+            // 实现相关的展示串，和 "android.widget.TextView" 这种写法对不上
+            // （baidu_input 踩过这个坑）。
+            List<String> params = splitParams(sigOf(md));
+            if (!paramTypesMatch(f.paramTypes, params)) {
+                continue;
+            }
+            hit = md;
+            matchCount++;
+        }
+        if (matchCount != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] method " + key.name() + " matched " + matchCount
+                            + " methods (need exactly 1)");
+            return null;
+        }
+        synchronized (sCache) {
+            sParams.put(key, splitParams(sigOf(hit)));
+        }
+        return new ViaClassMapping.ClassMethodMapping(
+                hit.getClassName(), hit.getMethodName(), "");
+    }
+
+    /** 取方法签名里 "(" 开始的那一段，例如 (Ljava/lang/String;)V */
+    private static String sigOf(MethodData md) {
+        String d = md.getDescriptor();
+        int arrow = d.indexOf("->");
+        if (arrow < 0) return "";
+        return d.substring(d.indexOf('(', arrow));
+    }
+
+    /**
+     * 把签名里的参数段拆成单个类型描述符。
+     * "(Landroid/content/Context;ZZ)V" -> ["Landroid/content/Context;", "Z", "Z"]
      *
-     * 对每个 key：先用 mapper 给的类名尝试 loadClass + 查方法；
+     * 为什么自己拆：MethodData.getParamTypeNames() 返回的是实现相关的展示串
+     * （实测匹配不上 "android.content.Context" 这种写法），而 descriptor 是
+     * dex 规范定义的，解析不会出错。
+     */
+    private static List<String> splitParams(String sig) {
+        if (sig == null || !sig.startsWith("(")) return null;
+        int close = sig.indexOf(')');
+        if (close < 0) return null;
+        String body = sig.substring(1, close);
+        List<String> out = new java.util.ArrayList<String>();
+        int i = 0;
+        while (i < body.length()) {
+            int start = i;
+            char c = body.charAt(i);
+            if (c == '[') {
+                // 数组：吃掉所有 '[' 再吃元素类型
+                while (i < body.length() && body.charAt(i) == '[') i++;
+                i = skipOneType(body, i);
+            } else if (c == 'L') {
+                int semi = body.indexOf(';', i);
+                if (semi < 0) return null;
+                i = semi + 1;
+            } else {
+                i++;
+            }
+            if (i <= start) return null;
+            out.add(body.substring(start, i));
+        }
+        return out;
+    }
+
+    /** 跳过 body 中位置 i 处的一个类型，返回其后的下标 */
+    private static int skipOneType(String body, int i) {
+        if (i >= body.length()) return i;
+        char c = body.charAt(i);
+        if (c == 'L') {
+            int semi = body.indexOf(';', i);
+            return semi < 0 ? body.length() : semi + 1;
+        }
+        if (c == '[') {
+            int j = i;
+            while (j < body.length() && body.charAt(j) == '[') j++;
+            return skipOneType(body, j);
+        }
+        return i + 1;
+    }
+
+    /** 描述符 -> 点号类名：Ljc3; -> jc3，Lcom/a/b; -> com.a.b */
+    private static String descToTypeName(String desc) {
+        if (desc == null || desc.isEmpty()) return null;
+        if (desc.startsWith("[")) {
+            return descToTypeName(desc.substring(1)) + "[]";
+        }
+        if (desc.startsWith("L") && desc.endsWith(";")) {
+            return desc.substring(1, desc.length() - 1).replace('/', '.');
+        }
+        // 基本类型（I/Z/...) 原样返回，调用方自己判断
+        return desc;
+    }
+
+    /**
+     * 由另一个 key 定位到的方法的某个参数类型反推类名（例如「设置项类」就是
+     * 「设置项图标方法」的第二个参数类型）。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByMethodParam(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f, Context context) {
+        if (f.derivedFrom == null) {
+            return null;
+        }
+        List<String> params;
+        synchronized (sCache) {
+            params = sParams.get(f.derivedFrom);
+        }
+        if (params == null) {
+            // 触发 source key 的定位（可能尚未查过）
+            locate(f.derivedFrom, context);
+            synchronized (sCache) {
+                params = sParams.get(f.derivedFrom);
+            }
+        }
+        if (params == null || f.paramIndex < 0 || f.paramIndex >= params.size()) {
+            return null;
+        }
+        String desc = params.get(f.paramIndex);
+        if (desc == null || desc.isEmpty()) {
+            return null;
+        }
+        // sParams 里存的是 dex 描述符（Ljc3; 这种），XposedHelpers.findClass 要的是点号类名
+        String typeName = descToTypeName(desc);
+        if (typeName == null || typeName.isEmpty()) {
+            return null;
+        }
+        return new ViaClassMapping.ClassMethodMapping(typeName, "", "");
+    }
+
+    /** 参数类型比对（"*" 通配任意类型）。 */
+    private static boolean paramTypesMatch(String[] expect, List<String> actual) {
+        if (expect == null) {
+            return true;
+        }
+        if (actual == null || actual.size() != expect.length) {
+            return false;
+        }
+        for (int i = 0; i < expect.length; i++) {
+            String e = expect[i];
+            if (e == null || "*".equals(e)) {
+                continue;
+            }
+            if (!e.equals(actual.get(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 对 mapper 的 map 做一次 DexKit 兜底补全（宿主版本在支持范围内时用）。
+     *
+     * 对每个 key：先用 mapper 给的类名尝试 loadClass；
      * 不行的话，如果该 key 有特征，就 DexKit 定位一次，成功则写进返回的新 map。
      *
      * @return 补全后的 map（原 map 为只读，返回新的）

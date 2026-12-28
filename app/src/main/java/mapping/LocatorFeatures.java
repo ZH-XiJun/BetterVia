@@ -26,6 +26,21 @@ final class LocatorFeatures {
         TABLE.put(
                 ViaClassMapping.ClassMethodKey.HOMEPAGE_CSS_WRITER_A,
                 LocatorFeature.byStrings("homepage.css", "homepage2.html").withMethodHint("a"));
+
+        // 设置条目图标：7.6.1 是 zi3.l(TextView, xi3) -> Drawable。
+        // 7.7.0 上用「静态方法 (TextView, 任意) -> Drawable」唯一命中 lc3.s
+        // （已用脚本扫 7.7.0 全部 44283 个方法验证：只有这一个）。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_ICON,
+                LocatorFeature.byMethod(
+                        "android.graphics.drawable.Drawable", "Landroid/widget/TextView;", "*"));
+
+        // 设置条目类：7.6.1 是 xi3，7.7.0 是 jc3 —— 直接从 SETTINGS_ITEM_ICON 方法
+        // 的第二个参数类型反推，不用另写混淆名。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_CLASS,
+                LocatorFeature.byMethodParamOf(
+                        ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_ICON, 1));
     }
 
     static LocatorFeature get(ViaClassMapping.ClassMethodKey key) {

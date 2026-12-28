@@ -1622,6 +1622,37 @@ public class ViaClassMapping {
     public static Map<ClassMethodKey, ClassMethodMapping> getCachedClassMethodMappings(
             Context context) {
         try {
+            // 宿主实际版本不在 mapper 支持范围内 → 全部走 DexKit，不碰静态 mapper。
+            // 静态 mapper 按版本号最近邻选表，对不认识的宿主给出的类名基本是错的
+            // （7.7.0 实测 74 个 key 只有 23 个名义能解析，其中还有假 OK）。
+            try {
+                ViaVersionDetector.VersionInfo detected =
+                        ViaVersionDetector.detectViaVersion(context);
+                if (detected != null
+                        && !ViaVersionDetector.isVersionSupported(detected.versionCode)) {
+                    Log.i(
+                            TAG,
+                            "宿主版本 "
+                                    + detected.versionCode
+                                    + " 不在支持范围，改用 DexKit 全量定位");
+                    Map<ClassMethodKey, ClassMethodMapping> dexOnly =
+                            DexKitLocator.locateAll(context, detected.versionCode);
+                    // 哪怕是 DexKit 失败，也不回退到 mapper（不支持版本上 mapper 的类名
+                    // 基本是错的，错配比不 hook 更糟）。失败时返回全空占位。
+                    return dexOnly != null ? dexOnly : DexKitLocator.emptyAll();
+                }
+            } catch (Throwable t) {
+                Log.i(TAG, "DexKit locateAll skipped: " + t);
+                // 宿主版本已知且不支持 —— 走空 map，不要落到下面的 mapper 路径
+                ViaVersionDetector.VersionInfo d2 = null;
+                try {
+                    d2 = ViaVersionDetector.detectViaVersion(context);
+                } catch (Throwable ignored) {
+                }
+                if (d2 != null && !ViaVersionDetector.isVersionSupported(d2.versionCode)) {
+                    return DexKitLocator.emptyAll();
+                }
+            }
             int targetVersionCode;
             if (userSelectedVersionCode != null) {
                 targetVersionCode = userSelectedVersionCode;
