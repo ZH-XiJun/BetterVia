@@ -931,28 +931,37 @@ public class Hook implements IXposedHookLoadPackage {
                             @Override
                             protected void afterHookedMethod(MethodHookParam param)
                                     throws Throwable {
-                                List<Object> orig = (List<Object>) param.getResult();
-                                if (orig == null) orig = new ArrayList<>();
-                                List<Object> nList = new ArrayList<>(orig);
+                                try {
+                                    List<Object> orig = (List<Object>) param.getResult();
+                                    bvLog(
+                                            "[BetterVia] PRIVACY_LOCK_WHITELIST 命中，result="
+                                                    + (orig == null ? "null" : orig.size()));
+                                    if (orig == null) orig = new ArrayList<>();
+                                    List<Object> nList = new ArrayList<>(orig);
 
-                                String settingsItemClass =
-                                        ViaClassMapping.getClassName(
-                                                ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_CLASS,
-                                                ctx);
-                                Class<?> yClass = XposedHelpers.findClass(settingsItemClass, cl);
-                                String txt =
-                                        LocalizedStringProvider.getInstance()
-                                                .get(ctx, "module_settings");
-                                Object btn = buildModuleSettingsItem(ctx, yClass, txt);
-                                moduleButtonRef = btn;
-                                moduleButtons.add(btn);
-                                while (moduleButtons.size() > 8) {
-                                    moduleButtons.remove(0);
+                                    String settingsItemClass =
+                                            ViaClassMapping.getClassName(
+                                                    ViaClassMapping.ClassMethodKey
+                                                            .SETTINGS_ITEM_CLASS,
+                                                    ctx);
+                                    Class<?> yClass =
+                                            XposedHelpers.findClass(settingsItemClass, cl);
+                                    String txt =
+                                            LocalizedStringProvider.getInstance()
+                                                    .get(ctx, "module_settings");
+                                    Object btn = buildModuleSettingsItem(ctx, yClass, txt);
+                                    moduleButtonRef = btn;
+                                    moduleButtons.add(btn);
+                                    while (moduleButtons.size() > 8) {
+                                        moduleButtons.remove(0);
+                                    }
+                                    nList.add(btn);
+
+                                    param.setResult(nList);
+                                    bvLog("[BetterVia] 已在Via设置列表中添加模块按钮");
+                                } catch (Throwable e) {
+                                    bvLog("[BetterVia] 添加模块按钮失败: " + e);
                                 }
-                                nList.add(btn);
-
-                                param.setResult(nList);
-                                bvLog("[BetterVia] 已在Via设置列表中添加模块按钮");
                             }
                         });
                 }
