@@ -1646,6 +1646,13 @@ public class ViaClassMapping {
 
             Map<ClassMethodKey, ClassMethodMapping> mappings =
                     getClassMethodMappings(targetVersionCode);
+            // DexKit fallback: if mapper class name cannot be loaded at runtime,
+            // try to re-locate it by feature (build-time of cache, only once).
+            try {
+                mappings = DexKitLocator.patch(mappings, context);
+            } catch (Throwable t) {
+                Log.i(TAG, "DexKit patch skipped: " + t);
+            }
             cachedVersionCode = targetVersionCode;
             cachedMappings = mappings;
 
