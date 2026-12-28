@@ -466,8 +466,8 @@ public class Hook implements IXposedHookLoadPackage {
                         ViaVersionDetector.restoreSupportedVersions(ctx);
                         ViaClassMapping.restoreVersionMappings(ctx);
                         bvLog("[BetterVia] 已恢复持久化的版本和映射数据");
-                        DexKitProbe.runOnce(ctx);
-                        bvLog("[BetterVia] DexKit 探针已触发（启动时执行一次）");
+                        HookDiagnostics.runOnce(ctx);
+                        bvLog("[BetterVia] hook 诊断探针已触发（启动时执行一次）");
 
                         ViaVersionDetector.VersionInfo viaVersion =
                                 ViaVersionDetector.detectViaVersion(ctx);
