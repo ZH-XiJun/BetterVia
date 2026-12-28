@@ -103,6 +103,27 @@ public final class DexKitLocator {
                 return null;
             }
             ViaClassMapping.ClassMethodMapping result = resolve(key, feature, context);
+            if (result != null) {
+                // 静态 mapper 的 JSON 里会带 parameterClassName（如 PRIVACY_LOCK_OVERLAY
+                // 的 p23.s3(xi3) -> "xi3"），Hook 用它做 findAndHookMethod 的参数类型。
+                // DexKit 定位的结果没有这个字段（第三参恒为 ""），于是 Hook 里的
+                // overlayParamType 回退成 View.class，报 NoSuchMethodError: ww2#o3(View)。
+                // 这里把方法签名的第一个参数类型（描述符 -> 点号类名）补进 parameterClassName。
+                String p0 = "";
+                List<String> params;
+                synchronized (sCache) {
+                    params = sParams.get(key);
+                }
+                if (params != null && !params.isEmpty()) {
+                    String typeName = descToTypeName(params.get(0));
+                    if (typeName != null) p0 = typeName;
+                }
+                if (!p0.isEmpty() && (result.parameterClassName == null || result.parameterClassName.isEmpty())) {
+                    result =
+                            new ViaClassMapping.ClassMethodMapping(
+                                    result.className, result.methodName, p0);
+                }
+            }
             synchronized (sCache) {
                 if (result != null) {
                     sCache.put(key, result);
