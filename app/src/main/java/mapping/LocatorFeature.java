@@ -26,6 +26,8 @@ public final class LocatorFeature {
         METHOD_INVOKE,
         /** 方法特征：返回类型 + 参数个数 + 调用了「某个签名」的方法（不依赖混淆名） */
         METHOD_INVOKE_SIG,
+        /** 方法特征：返回类型 + 参数个数 + 声明类里有某个类型的字段（如 EditText 搜索框） */
+        METHOD_IN_CLASS_WITH_FIELD,
     }
 
     /** 特征类型 */
@@ -61,6 +63,9 @@ public final class LocatorFeature {
     /** METHOD_INVOKE_SIG 类：被调方法的参数类型（点号风格，如 int、int[]） */
     public final String[] invokedParamTypes;
 
+    /** METHOD_IN_CLASS_WITH_FIELD 类：声明类里必须有的字段类型（点号风格，如 android.widget.EditText） */
+    public final String fieldType;
+
     /** 定位到的类里要取的“方法名”。为空时表示只需要类名（如字段型 hook） */
     public final String methodHint;
 
@@ -76,6 +81,7 @@ public final class LocatorFeature {
             String usingString,
             String invokedReturnType,
             String[] invokedParamTypes,
+            String fieldType,
             String methodHint) {
         this.kind = kind;
         this.strings = strings;
@@ -88,17 +94,18 @@ public final class LocatorFeature {
         this.usingString = usingString;
         this.invokedReturnType = invokedReturnType;
         this.invokedParamTypes = invokedParamTypes;
+        this.fieldType = fieldType;
         this.methodHint = methodHint;
     }
 
     /** 用字符串常量特征定位：这些字符串必须都出现在同一个类里。 */
     public static LocatorFeature byStrings(String... strings) {
-        return new LocatorFeature(Kind.STRING, strings, null, null, null, null, -1, -1, null, null, null, null);
+        return new LocatorFeature(Kind.STRING, strings, null, null, null, null, -1, -1, null, null, null, null, null);
     }
 
     /** 用父类特征定位。 */
     public static LocatorFeature bySuperClass(String superClass) {
-        return new LocatorFeature(Kind.SUPERCLASS, null, superClass, null, null, null, -1, -1, null, null, null, null);
+        return new LocatorFeature(Kind.SUPERCLASS, null, superClass, null, null, null, -1, -1, null, null, null, null, null);
     }
 
     /**
@@ -108,14 +115,14 @@ public final class LocatorFeature {
      * 命中 0 个或多个方法时放弃（见 DexKitLocator 的唯一命中判定）。
      */
     public static LocatorFeature byMethod(String returnType, String... paramTypes) {
-        return new LocatorFeature(Kind.METHOD, null, null, returnType, paramTypes, null, -1, -1, null, null, null, null);
+        return new LocatorFeature(Kind.METHOD, null, null, returnType, paramTypes, null, -1, -1, null, null, null, null, null);
     }
 
     /** 取另一个 key 所定位方法（或类）的第 index 个参数类型作为类名。 */
     public static LocatorFeature byMethodParamOf(
             ViaClassMapping.ClassMethodKey sourceKey, int index) {
         return new LocatorFeature(
-                Kind.METHOD_PARAM, null, null, null, null, sourceKey, index, -1, null, null, null, null);
+                Kind.METHOD_PARAM, null, null, null, null, sourceKey, index, -1, null, null, null, null, null);
     }
 
     /**
@@ -131,7 +138,7 @@ public final class LocatorFeature {
             String usingString) {
         return new LocatorFeature(
                 Kind.METHOD_INVOKE, null, null, returnType, null, targetClassKey, -1, paramCount,
-                usingString, null, null, null);
+                usingString, null, null, null, null);
     }
 
     /**
@@ -148,13 +155,31 @@ public final class LocatorFeature {
             String returnType, int paramCount, String invokedReturnType, String... invokedParamTypes) {
         return new LocatorFeature(
                 Kind.METHOD_INVOKE_SIG, null, null, returnType, null, null, -1, paramCount,
-                null, invokedReturnType, invokedParamTypes, null);
+                null, invokedReturnType, invokedParamTypes, null, null);
+    }
+
+    /**
+     * 用「声明类里有某个类型的字段」定位方法：不依赖混淆名，全靠类型信息。
+     *
+     * 例：PRIVACY_LOCK_WHITELIST（7.7.0 主设置页 ww2.m3）=
+     * 「无参返回 java.util.List + 声明类里有 android.widget.EditText 字段（搜索框）」。
+     *
+     * 7.7.0 全 dex 里满足这条的只有 ww2.m3（用 count_ww2.py 扫过：34 个带 EditText
+     * 字段的类中，只有一个有无参 List 方法）。
+     * ww2 与 7.6.1 主设置页 p23 同构：super 都是设置页基类（Lag2/tl2）、
+     * 字段里有 EditText + List + st1(adapter)，点击回调签名 (View, int, jc3) 对 (View, int, xi3)。
+     */
+    public static LocatorFeature byMethodInClassWithField(
+            String returnType, int paramCount, String fieldType) {
+        return new LocatorFeature(
+                Kind.METHOD_IN_CLASS_WITH_FIELD, null, null, returnType, null, null, -1, paramCount,
+                null, null, null, fieldType, null);
     }
 
     /** 指定定位后要取的方法名（可选；不指定就由调用方决定怎么用） */
     public LocatorFeature withMethodHint(String methodName) {
         return new LocatorFeature(
                 kind, strings, superClass, returnType, paramTypes, derivedFrom, paramIndex, paramCount, usingString,
-                invokedReturnType, invokedParamTypes, methodName);
+                invokedReturnType, invokedParamTypes, fieldType, methodName);
     }
 }

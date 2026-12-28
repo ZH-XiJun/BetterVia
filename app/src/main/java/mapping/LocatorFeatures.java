@@ -39,29 +39,27 @@ final class LocatorFeatures {
                 LocatorFeature.byMethod(
                         "android.graphics.drawable.Drawable", "Landroid/widget/TextView;", "*"));
 
-        // 设置页条目列表（7.6.1 的 p23.q3）：7.7.0 是 c33.e3。
+        // 设置页条目列表（7.6.1 的 p23.q3）：7.7.0 是 ww2.m3。
         //
-        // 之前用「无参返回 List + %d%% + new jc3(...)」定位到 p23.f3，实测那是
-        // 「网站设定 / All sites」子页的条目列表（放在「通用 - 网站设定」里），
-        // 不是**主设置页**。所以特征换成主设置页独有的指纹：
+        // 走过的弯路：
+        //   1) 「无参返回 List + %d%% + new jc3(...)」-> p23.f3 = 「网站设定/All sites」子页
+        //   2) 「无参返回 List + 调 (List,Context,int,int[],int,int)V」-> c33.e3 = 「通用」子页
+        // 两者都是子页：模块入口被加进了「通用 - 网站设定」/「通用」里，不是主设置页。
+        //
+        // 主设置页的真指纹（由界面分析给出）：页面上有搜索框 EditText + 「设置」标题。
         //   - 返回 java.util.List、无参
-        //   - 调用了签名 (Ljava/util/List;Landroid/content/Context;I[III)V 的方法
-        // 该签名在 7.7.0 全 dex 中唯一（c33.d3），它的 caller 也唯一（c33.e3）。
-        // c33.e3 的 6 个条目第一项 title 是资源 dc2.td = "General"（与 7.6.1 主设置页
-        // p23.q3 的 "General" 对齐），且被 c33.S1(onViewCreated) 调用。
-        // （scan_invoke.py 扫 7.7.0 全部 39861 方法验证过唯一）
+        //   - 声明类里有 android.widget.EditText 类型的字段
+        // 7.7.0 全 dex 里该组合唯一命中 ww2.m3（count_ww2.py：34 个带 EditText 字段的
+        // 类中只有一个有无参 List 方法）。
+        // ww2 与 7.6.1 p23 同构：super 同为设置页基类(Lag2/tl2)、字段 EditText+List+st1、
+        // 点击回调 (View,int,jc3)V 对 (View,int,xi3)V；m3() 的条目 id 序列
+        // 1,8,2,3,9,(12),5 与 7.6.1 q3() 完全一致。
         TABLE.put(
                 ViaClassMapping.ClassMethodKey.PRIVACY_LOCK_WHITELIST,
-                LocatorFeature.byInvokeSignature(
+                LocatorFeature.byMethodInClassWithField(
                         "java.util.List",
                         0,
-                        "void",
-                        "java.util.List",
-                        "android.content.Context",
-                        "int",
-                        "int[]",
-                        "int",
-                        "int"));
+                        "android.widget.EditText"));
 
         // 设置条目类：7.6.1 是 xi3，7.7.0 是 jc3 —— 直接从 SETTINGS_ITEM_ICON 方法
         // 的第二个参数类型反推，不用另写混淆名。

@@ -266,6 +266,8 @@ public final class DexKitLocator {
                 return findByMethodInvoke(key, f, context);
             case METHOD_INVOKE_SIG:
                 return findByInvokeSignature(key, f);
+            case METHOD_IN_CLASS_WITH_FIELD:
+                return findByMethodInClassWithField(key, f);
             default:
                 return null;
         }
@@ -515,6 +517,48 @@ public final class DexKitLocator {
         if (methods == null || methods.size() != 1) {
             LogUtils.log(
                     "[BetterVia-DexKit] invoke-sig " + key.name() + " matched "
+                            + (methods == null ? 0 : methods.size()) + " methods (need exactly 1)");
+            return null;
+        }
+        MethodData hit = methods.get(0);
+        synchronized (sCache) {
+            sParams.put(key, splitParams(sigOf(hit)));
+        }
+        return new ViaClassMapping.ClassMethodMapping(
+                hit.getClassName(), hit.getMethodName(), "");
+    }
+
+    /**
+     * 返回类型 + 参数个数 + 声明类里有某个类型的字段。
+     *
+     * 例：PRIVACY_LOCK_WHITELIST = 无参返回 java.util.List + 声明类里有
+     * android.widget.EditText 字段（7.7.0 的主设置页 ww2 有搜索框字段 v0）。
+     *
+     * 7.7.0 全 dex 里该组合唯一命中 ww2.m3（count_ww2.py 扫过：34 个带 EditText 字段
+     * 的类中只有一个有无参 List 方法）。之前用 byInvokeSignature 定的 c33.e3 是
+     * 「通用」子页而不是主设置页（模块入口被加进了子页）。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByMethodInClassWithField(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null) {
+            return null;
+        }
+        ClassMatcher classMatcher = ClassMatcher.create();
+        if (f.fieldType != null && !f.fieldType.isEmpty()) {
+            classMatcher.addFieldForType(f.fieldType);
+        }
+        MethodMatcher matcher = MethodMatcher.create().declaredClass(classMatcher);
+        if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
+            matcher.returnType(f.returnType);
+        }
+        if (f.paramCount >= 0) {
+            matcher.paramCount(f.paramCount);
+        }
+        MethodDataList methods = bridge.findMethod(FindMethod.create().matcher(matcher));
+        if (methods == null || methods.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] class-with-field " + key.name() + " matched "
                             + (methods == null ? 0 : methods.size()) + " methods (need exactly 1)");
             return null;
         }
