@@ -183,6 +183,20 @@ public final class DexKitLocator {
         return out;
     }
 
+    /** 是否处于「宿主版本不支持 → 全 DexKit」模式（locateAll 跑过）。 */
+    public static boolean isDexKitOnlyMode() {
+        synchronized (sCache) {
+            return sAllCache != null;
+        }
+    }
+
+    /** 已按特征定位成功的 key 数（0 = DexKit 没找到任何东西）。 */
+    public static int locatedCount() {
+        synchronized (sCache) {
+            return sCache.size();
+        }
+    }
+
     /** 清空缓存（换了宿主版本 / 重启之后重新定位）。 */
     public static void reset() {
         synchronized (sCache) {
@@ -248,6 +262,8 @@ public final class DexKitLocator {
                 return findByMethod(key, f);
             case METHOD_PARAM:
                 return findByMethodParam(key, f, context);
+            case METHOD_INVOKE:
+                return findByMethodInvoke(key, f, context);
             default:
                 return null;
         }
@@ -416,6 +432,49 @@ public final class DexKitLocator {
         }
         // 基本类型（I/Z/...) 原样返回，调用方自己判断
         return desc;
+    }
+
+    /**
+     * 方法体特征定位：返回类型 + 参数个数 + 用到的字符串常量 + 调用了另一个 key 定位到的类的构造器。
+     *
+     * 例：PRIVACY_LOCK_WHITELIST = 无参返回 java.util.List、用到 "%d%%"、调用了 SETTINGS_ITEM_CLASS 的构造器。
+     * 这个组合在 7.7.0 全部「无参返回 List」方法里唯一命中 p23.f3。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByMethodInvoke(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f, Context context) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null) {
+            return null;
+        }
+        ViaClassMapping.ClassMethodMapping target = locate(f.derivedFrom, context);
+        if (target == null || target.className == null || target.className.isEmpty()) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] method-invoke " + key.name()
+                            + ": target class " + f.derivedFrom + " not located");
+            return null;
+        }
+        MethodMatcher invokeMatcher =
+                MethodMatcher.create().declaredClass(target.className).name("<init>");
+        MethodMatcher matcher = MethodMatcher.create().addInvoke(invokeMatcher);
+        if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
+            matcher.returnType(f.returnType);
+        }
+        if (f.paramCount >= 0) {
+            matcher.paramCount(f.paramCount);
+        }
+        if (f.usingString != null && !f.usingString.isEmpty()) {
+            matcher.addUsingString(f.usingString);
+        }
+        MethodDataList methods = bridge.findMethod(FindMethod.create().matcher(matcher));
+        if (methods == null || methods.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] method-invoke " + key.name() + " matched "
+                            + (methods == null ? 0 : methods.size()) + " methods (need exactly 1)");
+            return null;
+        }
+        MethodData hit = methods.get(0);
+        return new ViaClassMapping.ClassMethodMapping(
+                hit.getClassName(), hit.getMethodName(), "");
     }
 
     /**

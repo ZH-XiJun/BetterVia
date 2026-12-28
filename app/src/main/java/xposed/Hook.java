@@ -46,6 +46,7 @@ import glass.GlassUI;
 
 import i18n.LocalizedStringProvider;
 
+import mapping.DexKitLocator;
 import mapping.ViaClassMapping;
 import mapping.ViaVersionDetector;
 
@@ -429,6 +430,16 @@ public class Hook implements IXposedHookLoadPackage {
                                                         bvLog(
                                                                 "[BetterVia] 版本校验通过，类名: "
                                                                         + testClass);
+                                                    } else if (DexKitLocator.isDexKitOnlyMode()
+                                                            && DexKitLocator.locatedCount()
+                                                                    > 0) {
+                                                        // 全 DexKit 模式：PRIVACY_LOCK_WHITELIST 可能还没铺
+                                                        // 特征（空占位），不能用它判断版本。
+                                                        // 只要有 key 定位成功就算通过。
+                                                        bvLog(
+                                                                "[BetterVia] 版本校验通过（DexKit 模式，已定位 "
+                                                                        + DexKitLocator.locatedCount()
+                                                                        + " 个 key）");
                                                     } else {
                                                         bvLog("[BetterVia] 无法获取类名，显示版本错误提示");
                                                         SettingsDialogs.showVersionErrorDialog(ctx);
@@ -906,6 +917,12 @@ public class Hook implements IXposedHookLoadPackage {
                             ViaClassMapping.ClassMethodKey.PRIVACY_LOCK_OVERLAY, ctx);
 
             try {
+                if (privacyLockWhitelistClass == null
+                        || privacyLockWhitelistClass.isEmpty()
+                        || privacyLockWhitelistMethod == null
+                        || privacyLockWhitelistMethod.isEmpty()) {
+                    bvLog("[BetterVia] PRIVACY_LOCK_WHITELIST 未定位到，跳过模块按钮注入");
+                } else {
                 XposedHelpers.findAndHookMethod(
                         privacyLockWhitelistClass,
                         cl,
@@ -938,7 +955,14 @@ public class Hook implements IXposedHookLoadPackage {
                                 bvLog("[BetterVia] 已在Via设置列表中添加模块按钮");
                             }
                         });
+                }
                 Class<?> overlayParamType = View.class;
+                if (privacyLockOverlayClass == null
+                        || privacyLockOverlayClass.isEmpty()
+                        || privacyLockOverlayMethod == null
+                        || privacyLockOverlayMethod.isEmpty()) {
+                    bvLog("[BetterVia] PRIVACY_LOCK_OVERLAY 未定位到，跳过隐私锁点击 Hook");
+                } else {
                 if (privacyLockOverlayParam != null && !privacyLockOverlayParam.isEmpty()) {
                     overlayParamType = XposedHelpers.findClass(privacyLockOverlayParam, cl);
                 }
@@ -980,6 +1004,7 @@ public class Hook implements IXposedHookLoadPackage {
                                 }
                             }
                         });
+                }
                 bvLog("[BetterVia] 模块按钮Hook已设置");
             } catch (Throwable t) {
                 bvLog("[BetterVia] Hook模块按钮失败: " + t);

@@ -22,6 +22,8 @@ public final class LocatorFeature {
         METHOD,
         /** 由另一个 key 定位到的方法的某个参数类型反推类名 */
         METHOD_PARAM,
+        /** 方法特征：返回类型 + 参数个数 + 用了某个字符串 + 调用了另一个 key 定位到的类的构造器 */
+        METHOD_INVOKE,
     }
 
     /** 特征类型 */
@@ -45,6 +47,12 @@ public final class LocatorFeature {
     /** METHOD_PARAM 类：参数下标（0-based） */
     public final int paramIndex;
 
+    /** METHOD_INVOKE 类：参数个数（-1 表示不限） */
+    public final int paramCount;
+
+    /** METHOD_INVOKE 类：方法体里必须出现的字符串常量 */
+    public final String usingString;
+
     /** 定位到的类里要取的“方法名”。为空时表示只需要类名（如字段型 hook） */
     public final String methodHint;
 
@@ -56,6 +64,8 @@ public final class LocatorFeature {
             String[] paramTypes,
             ViaClassMapping.ClassMethodKey derivedFrom,
             int paramIndex,
+            int paramCount,
+            String usingString,
             String methodHint) {
         this.kind = kind;
         this.strings = strings;
@@ -64,17 +74,19 @@ public final class LocatorFeature {
         this.paramTypes = paramTypes;
         this.derivedFrom = derivedFrom;
         this.paramIndex = paramIndex;
+        this.paramCount = paramCount;
+        this.usingString = usingString;
         this.methodHint = methodHint;
     }
 
     /** 用字符串常量特征定位：这些字符串必须都出现在同一个类里。 */
     public static LocatorFeature byStrings(String... strings) {
-        return new LocatorFeature(Kind.STRING, strings, null, null, null, null, -1, null);
+        return new LocatorFeature(Kind.STRING, strings, null, null, null, null, -1, -1, null, null);
     }
 
     /** 用父类特征定位。 */
     public static LocatorFeature bySuperClass(String superClass) {
-        return new LocatorFeature(Kind.SUPERCLASS, null, superClass, null, null, null, -1, null);
+        return new LocatorFeature(Kind.SUPERCLASS, null, superClass, null, null, null, -1, -1, null, null);
     }
 
     /**
@@ -84,19 +96,35 @@ public final class LocatorFeature {
      * 命中 0 个或多个方法时放弃（见 DexKitLocator 的唯一命中判定）。
      */
     public static LocatorFeature byMethod(String returnType, String... paramTypes) {
-        return new LocatorFeature(Kind.METHOD, null, null, returnType, paramTypes, null, -1, null);
+        return new LocatorFeature(Kind.METHOD, null, null, returnType, paramTypes, null, -1, -1, null, null);
     }
 
     /** 取另一个 key 所定位方法（或类）的第 index 个参数类型作为类名。 */
     public static LocatorFeature byMethodParamOf(
             ViaClassMapping.ClassMethodKey sourceKey, int index) {
         return new LocatorFeature(
-                Kind.METHOD_PARAM, null, null, null, null, sourceKey, index, null);
+                Kind.METHOD_PARAM, null, null, null, null, sourceKey, index, -1, null, null);
+    }
+
+    /**
+     * 用「方法体特征」定位：返回类型 + 参数个数 + 用到的字符串 + 调用了 targetClassKey 的构造器。
+     *
+     * targetClassKey 是另一个 key（如 SETTINGS_ITEM_CLASS），用它的定位结果作为
+     * 「被调用构造器所属的类」—— 不能写死混淆名。
+     */
+    public static LocatorFeature byMethodInvoke(
+            ViaClassMapping.ClassMethodKey targetClassKey,
+            String returnType,
+            int paramCount,
+            String usingString) {
+        return new LocatorFeature(
+                Kind.METHOD_INVOKE, null, null, returnType, null, targetClassKey, -1, paramCount,
+                usingString, null);
     }
 
     /** 指定定位后要取的方法名（可选；不指定就由调用方决定怎么用） */
     public LocatorFeature withMethodHint(String methodName) {
         return new LocatorFeature(
-                kind, strings, superClass, returnType, paramTypes, derivedFrom, paramIndex, methodName);
+                kind, strings, superClass, returnType, paramTypes, derivedFrom, paramIndex, paramCount, usingString, methodName);
     }
 }
