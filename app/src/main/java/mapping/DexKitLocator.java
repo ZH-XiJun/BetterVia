@@ -264,6 +264,8 @@ public final class DexKitLocator {
                 return findByMethodParam(key, f, context);
             case METHOD_INVOKE:
                 return findByMethodInvoke(key, f, context);
+            case METHOD_INVOKE_SIG:
+                return findByInvokeSignature(key, f);
             default:
                 return null;
         }
@@ -473,6 +475,53 @@ public final class DexKitLocator {
             return null;
         }
         MethodData hit = methods.get(0);
+        return new ViaClassMapping.ClassMethodMapping(
+                hit.getClassName(), hit.getMethodName(), "");
+    }
+
+    /**
+     * 方法体特征定位：返回类型 + 参数个数 + 调用了「某个签名」的方法。
+     *
+     * 跟 findByMethodInvoke 的区别：被调方法不是靠「另一个 key 的混淆类名」找的，
+     * 而是直接按**签名**（返回类型 + 参数类型）匹配 —— 签名里没有混淆名，跨版本稳定。
+     *
+     * 例：PRIVACY_LOCK_WHITELIST = 无参返回 java.util.List + 调用了
+     * (java.util.List, android.content.Context, int, int[], int, int)V 签名的方法。
+     * 7.7.0 全 dex 里该签名唯一（c33.d3），只有一个 caller（c33.e3 = 主设置页条目列表）。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByInvokeSignature(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null) {
+            return null;
+        }
+        MethodMatcher callee = MethodMatcher.create();
+        if (f.invokedReturnType != null
+                && !f.invokedReturnType.isEmpty()
+                && !"*".equals(f.invokedReturnType)) {
+            callee.returnType(f.invokedReturnType);
+        }
+        if (f.invokedParamTypes != null && f.invokedParamTypes.length > 0) {
+            callee.paramTypes(f.invokedParamTypes);
+        }
+        MethodMatcher matcher = MethodMatcher.create().addInvoke(callee);
+        if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
+            matcher.returnType(f.returnType);
+        }
+        if (f.paramCount >= 0) {
+            matcher.paramCount(f.paramCount);
+        }
+        MethodDataList methods = bridge.findMethod(FindMethod.create().matcher(matcher));
+        if (methods == null || methods.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] invoke-sig " + key.name() + " matched "
+                            + (methods == null ? 0 : methods.size()) + " methods (need exactly 1)");
+            return null;
+        }
+        MethodData hit = methods.get(0);
+        synchronized (sCache) {
+            sParams.put(key, splitParams(sigOf(hit)));
+        }
         return new ViaClassMapping.ClassMethodMapping(
                 hit.getClassName(), hit.getMethodName(), "");
     }

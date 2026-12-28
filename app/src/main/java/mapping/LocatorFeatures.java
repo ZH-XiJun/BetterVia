@@ -39,19 +39,29 @@ final class LocatorFeatures {
                 LocatorFeature.byMethod(
                         "android.graphics.drawable.Drawable", "Landroid/widget/TextView;", "*"));
 
-        // 设置页条目列表（7.6.1 的 p23.q3）：7.7.0 是 p23.f3。
-        // 单看「无参返回 List」有几十个（每个设置子页都有），逐步加条件才唯一：
+        // 设置页条目列表（7.6.1 的 p23.q3）：7.7.0 是 c33.e3。
+        //
+        // 之前用「无参返回 List + %d%% + new jc3(...)」定位到 p23.f3，实测那是
+        // 「网站设定 / All sites」子页的条目列表（放在「通用 - 网站设定」里），
+        // 不是**主设置页**。所以特征换成主设置页独有的指纹：
         //   - 返回 java.util.List、无参
-        //   - 用到 "%d%%" 字符串 -> 8 个候选
-        //   - 调用了 SETTINGS_ITEM_CLASS(jc3) 的构造器 -> 与上面取交集只剩 p23.f3
-        // （脚本扫 7.7.0 全部 39861 个已定义方法验证过唯一）
+        //   - 调用了签名 (Ljava/util/List;Landroid/content/Context;I[III)V 的方法
+        // 该签名在 7.7.0 全 dex 中唯一（c33.d3），它的 caller 也唯一（c33.e3）。
+        // c33.e3 的 6 个条目第一项 title 是资源 dc2.td = "General"（与 7.6.1 主设置页
+        // p23.q3 的 "General" 对齐），且被 c33.S1(onViewCreated) 调用。
+        // （scan_invoke.py 扫 7.7.0 全部 39861 方法验证过唯一）
         TABLE.put(
                 ViaClassMapping.ClassMethodKey.PRIVACY_LOCK_WHITELIST,
-                LocatorFeature.byMethodInvoke(
-                        ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_CLASS,
+                LocatorFeature.byInvokeSignature(
                         "java.util.List",
                         0,
-                        "%d%%"));
+                        "void",
+                        "java.util.List",
+                        "android.content.Context",
+                        "int",
+                        "int[]",
+                        "int",
+                        "int"));
 
         // 设置条目类：7.6.1 是 xi3，7.7.0 是 jc3 —— 直接从 SETTINGS_ITEM_ICON 方法
         // 的第二个参数类型反推，不用另写混淆名。
