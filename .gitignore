@@ -2,3 +2,7 @@
 
 # 本地 SDK 路径，不应提交（CI 用 ANDROID_SDK_ROOT/locals 环境，提交 Windows 路径会导致 CI 找不到 SDK）
 local.properties
+
+# APK samples are not committed (kept local only)
+*.apk
+apk_samples/

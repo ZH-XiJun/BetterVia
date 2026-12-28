@@ -1,0 +1,102 @@
+BetterVia hook diagnostics
+time: 2026-12-28 09:25:43
+host package: mark.via
+host filesDir: /data/user/0/mark.via/files
+
+[versions]
+detected versionCode: 20261113
+detected versionName: 7.4.1
+user selected versionCode: null
+active mapping versionCode: 20261113
+isVersionSupported(detected): true
+
+[prefs]
+selected_via_version = 20261113
+has_version_selection = true
+last_via_version_code = 20261113
+last_via_version_name = 7.4.1
+last_via_update_time_v2 = 1798420217638
+need_clear_network_mappings = false
+skip_clear_network_mappings = false
+version_mappings = <absent>
+resource_id_mappings = <absent>
+supported_version_codes = 20261210,20261125,20261113,20260823,20260706,20260410,20260211,20251223,20251024,20250907,20250713
+supported_version_names = 7.6.1,7.5.0,7.4.1,7.3.3,7.2.1,7.1.0,7.0.0,6.9.0,6.8.0,6.7.1,6.6.0
+
+[hooks]
+VIA_CHECK_CLASS | OK class=r9.k method=u
+WHITELIST_CORE | OK class=r9.k method=s
+WHITELIST_SNIFF | OK class=r9.k method=a
+WHITELIST_DOWNLOAD | OK class=r9.k method=c
+WHITELIST_SCRIPT | OK class=r9.k method=e
+WHITELIST_AD | OK class=r9.k method=n
+PRIVACY_LOCK_WHITELIST | OK class=gb.l6 method=o3
+PRIVACY_LOCK_OVERLAY | OK class=z5.a$a method=a
+PRIVACY_LOCK_VERIFY_1 | OK class=mark.via.browser.q8 method=J0
+PRIVACY_LOCK_VERIFY_2 | OK class=t8.f method=f
+SETTINGS_ITEM_CLASS | OK class=b6.q (no method)
+COMPONENT_BLOCK_CLASS | OK class=b6.q (no method)
+COMPONENT_CHECK_METHOD | OK class=gb.d method=V1
+SETTINGS_ITEM_ICON | FAIL(no class name in mapper)
+SETTINGS_ITEM_BIND | OK class=b6.s method=m
+COMPONENT_ITEM_TYPE_FIELD | OK class=b6.q method=b
+FIREBASE_ANALYTICS | OK class=com.google.firebase.analytics.FirebaseAnalytics method=a
+SCRIPT_REPO_1 | OK class=u9.c method=h
+SCRIPT_REPO_2 | OK class=mark.via.browser.q4 method=b8
+HOMEPAGE_CSS_WRITER_A | OK class=i6.c method=a
+VIDEO_PLAYER_CLASS | OK class=com.tuyafeng.support.widget.v (no method)
+VIDEO_PLAYER_FIELD_SPEED | OK class=com.tuyafeng.support.widget.v method=z
+VIDEO_PLAYER_FIELD_CALLBACK | OK class=com.tuyafeng.support.widget.v method=w
+VIDEO_PLAYER_FIELD_SPEED_TEXT | OK class=com.tuyafeng.support.widget.v method=o
+VIDEO_PLAYER_FIELD_START_X | FAIL(method not found: com.tuyafeng.support.widget.v.Q)
+VIDEO_PLAYER_FIELD_START_Y | FAIL(method not found: com.tuyafeng.support.widget.v.R)
+VIDEO_PLAYER_CALLBACK_SET_SPEED | OK class=com.tuyafeng.support.widget.v$b method=c
+SEARCH_CORRECTION_HOOK | OK class=i6.f0 method=h
+WINDOW_FULLSCREEN_HELPER | OK class=z8.j3 method=q
+WINDOW_FULLSCREEN_CHECK | OK class=z8.j3 method=j
+SHELL_SOFT_INPUT_FLAG | FAIL(method not found: mark.via.Shell.j0)
+CUSTOMTAB_SOFT_INPUT_FLAG | FAIL(method not found: mark.via.CustomTab.X)
+LONG_PRESS_MENU_SHOW_AT | OK class=w5.k method=g0
+LONG_PRESS_MENU_ANCHOR_VIEW | OK class=w5.k method=h0
+LONG_PRESS_MENU_ANCHOR_VIEW_XY | OK class=w5.k method=i0
+LONG_PRESS_MENU_FIELD_CONTENT_HEIGHT | OK class=w5.k method=c
+LONG_PRESS_MENU_FIELD_CONTENT_TOP | OK class=w5.k method=e
+ADDRESS_BAR_CLASS | OK class=mark.via.common.widget.n0 method=m
+ADDRESS_BAR_FIELD_RELOAD | OK class=mark.via.common.widget.n0 method=k
+ADDRESS_BAR_FIELD_LOADING | OK class=mark.via.common.widget.n0 method=p
+ADDRESS_BAR_FIELD_SCAN_BUTTON | OK class=mark.via.common.widget.n0 method=q
+ICON_LOADER | OK class=kb.g method=a
+SEARCH_ICON_DRAWABLE | FAIL(method not found: y7.o.g1)
+SEARCH_ICON_NAME | FAIL(method not found: y7.u.Hf)
+BACK_ICON_DRAWABLE | FAIL(method not found: y7.o.q)
+BACK_ICON_NAME | FAIL(method not found: y7.u.ie)
+LIST_SEARCH_TOOLBAR | OK class=com.tuyafeng.support.widget.z method=c
+LIST_SEARCH_TOOLBAR_BTN | OK class=com.tuyafeng.support.widget.z$b method=a
+LIST_SEARCH_RULE_FRAGMENT | OK class=a8.o0 method=Y2
+LIST_SEARCH_RULE_BUILD | OK class=a8.o0 method=y3
+LIST_SEARCH_RULE_APPLY | OK class=a8.o0 method=I3
+LIST_SEARCH_RULE_ITEM | OK class=w4.c method=d
+LIST_SEARCH_SCRIPT_FRAGMENT | OK class=ra.d1 method=Y2
+LIST_SEARCH_SCRIPT_BUILD | OK class=ra.d1 method=V3
+LIST_SEARCH_SCRIPT_APPLY | OK class=ra.d1 method=s4
+LIST_SEARCH_SCRIPT_ITEM | FAIL(method not found: ra.e1.g)
+SETTINGS_SEARCH_INDEX | OK class=mark.via.settings.search.c method=a
+SETTINGS_SEARCH_ITEM_CLASS | OK class=mark.via.settings.search.b (no method)
+SETTINGS_SEARCH_RESULTS_FIELD | OK class=gb.l6 method=u0
+SETTINGS_SEARCH_RESULT_CLICK | OK class=gb.l6 method=r3
+GLASS_ROOT | OK class=mark.via.browser.z5 (no method)
+GLASS_ROOT_REBUILD | OK class=mark.via.browser.z5 method=j
+GLASS_MODE_DISPATCH | OK class=mark.via.browser.q4 method=s9
+GLASS_INSETS | OK class=mark.via.browser.q4 method=r4
+GLASS_FIELD_CONTENT | OK class=mark.via.browser.z5 method=e
+GLASS_FIELD_TOP | OK class=mark.via.browser.z5 method=n
+GLASS_FIELD_BOTTOM | FAIL(method not found: mark.via.browser.z5.o)
+GLASS_FIELD_WINDOW_BG | OK class=mark.via.browser.z5 method=l
+GLASS_FIELD_PROGRESS | OK class=mark.via.browser.z5 method=k
+GLASS_SEARCH_ENGINE_BAR | FAIL(no class name in mapper)
+GLASS_MENU_START | OK class=i8.k method=R1
+GLASS_PANEL_CREATE | OK class=f8.c method=A1
+GLASS_SEARCH_CREATE | OK class=sb.k0 method=V1
+SHELL_WEBVIEW_FIELD | OK class=mark.via.Shell (no method)
+
+summary: ok=62 fail=12

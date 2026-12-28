@@ -1,0 +1,102 @@
+BetterVia hook diagnostics
+time: 2026-12-28 08:23:50
+host package: mark.via
+host filesDir: /data/user/0/mark.via/files
+
+[versions]
+detected versionCode: 20261222
+detected versionName: 7.7.0
+user selected versionCode: 20261210
+active mapping versionCode: 20261210
+isVersionSupported(detected): false
+
+[prefs]
+selected_via_version = 20261210
+has_version_selection = true
+last_via_version_code = 20261222
+last_via_version_name = 7.7.0
+last_via_update_time_v2 = 1798384886413
+need_clear_network_mappings = <absent>
+skip_clear_network_mappings = <absent>
+version_mappings = <absent>
+resource_id_mappings = <absent>
+supported_version_codes = 20261210,20261125,20261113,20260823,20260706,20260410,20260211,20251223,20251024,20250907,20250713
+supported_version_names = 7.6.1,7.5.0,7.4.1,7.3.3,7.2.1,7.1.0,7.0.0,6.9.0,6.8.0,6.7.1,6.6.0
+
+[hooks]
+VIA_CHECK_CLASS | OK class=em2 (no method)
+WHITELIST_CORE | FAIL(method not found: em2.t)
+WHITELIST_SNIFF | FAIL(method not found: em2.s)
+WHITELIST_DOWNLOAD | FAIL(method not found: em2.q)
+WHITELIST_SCRIPT | FAIL(method not found: em2.r)
+WHITELIST_AD | FAIL(method not found: em2.p)
+PRIVACY_LOCK_WHITELIST | FAIL(method not found: p23.q3)
+PRIVACY_LOCK_OVERLAY | FAIL(method not found: p23.s3)
+PRIVACY_LOCK_VERIFY_1 | FAIL(method not found: ov.F0)
+PRIVACY_LOCK_VERIFY_2 | FAIL(method not found: sm2.f)
+SETTINGS_ITEM_CLASS | OK class=xi3 (no method)
+COMPONENT_BLOCK_CLASS | OK class=xi3 (no method)
+COMPONENT_CHECK_METHOD | OK class=m method=V1
+SETTINGS_ITEM_ICON | FAIL(method not found: zi3.l)
+SETTINGS_ITEM_BIND | FAIL(no class name in mapper)
+COMPONENT_ITEM_TYPE_FIELD | FAIL(method not found: xi3.d)
+FIREBASE_ANALYTICS | OK class=com.google.firebase.analytics.FirebaseAnalytics method=a
+SCRIPT_REPO_1 | OK class=y62 method=a
+SCRIPT_REPO_2 | OK class=mark.via.browser.d method=c8
+HOMEPAGE_CSS_WRITER_A | OK class=u4 method=a
+VIDEO_PLAYER_CLASS | FAIL(class not found: com.tuyafeng.support.widget.cd2 | ClassNotFoundException: Didn't find class "com.tuyafeng.support.widget.cd2" on path: DexPathList[[zip file "/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/base.apk"],nativeLibraryDirectories=[/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/lib/arm64, /system/lib64, /system_ext/lib64]]
+VIDEO_PLAYER_FIELD_SPEED | FAIL(class not found: com.tuyafeng.support.widget.cd2 | ClassNotFoundException: Didn't find class "com.tuyafeng.support.widget.cd2" on path: DexPathList[[zip file "/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/base.apk"],nativeLibraryDirectories=[/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/lib/arm64, /system/lib64, /system_ext/lib64]]
+VIDEO_PLAYER_FIELD_CALLBACK | FAIL(class not found: com.tuyafeng.support.widget.cd2 | ClassNotFoundException: Didn't find class "com.tuyafeng.support.widget.cd2" on path: DexPathList[[zip file "/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/base.apk"],nativeLibraryDirectories=[/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/lib/arm64, /system/lib64, /system_ext/lib64]]
+VIDEO_PLAYER_FIELD_SPEED_TEXT | FAIL(class not found: com.tuyafeng.support.widget.cd2 | ClassNotFoundException: Didn't find class "com.tuyafeng.support.widget.cd2" on path: DexPathList[[zip file "/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/base.apk"],nativeLibraryDirectories=[/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/lib/arm64, /system/lib64, /system_ext/lib64]]
+VIDEO_PLAYER_FIELD_START_X | FAIL(class not found: com.tuyafeng.support.widget.cd2 | ClassNotFoundException: Didn't find class "com.tuyafeng.support.widget.cd2" on path: DexPathList[[zip file "/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/base.apk"],nativeLibraryDirectories=[/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/lib/arm64, /system/lib64, /system_ext/lib64]]
+VIDEO_PLAYER_FIELD_START_Y | FAIL(class not found: com.tuyafeng.support.widget.cd2 | ClassNotFoundException: Didn't find class "com.tuyafeng.support.widget.cd2" on path: DexPathList[[zip file "/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/base.apk"],nativeLibraryDirectories=[/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/lib/arm64, /system/lib64, /system_ext/lib64]]
+VIDEO_PLAYER_CALLBACK_SET_SPEED | FAIL(class not found: com.tuyafeng.support.widget.cd2$b | ClassNotFoundException: Didn't find class "com.tuyafeng.support.widget.cd2$b" on path: DexPathList[[zip file "/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/base.apk"],nativeLibraryDirectories=[/data/app/~~7KATsGkU9m6CNKpm9eTJBg==/mark.via-Y8ftW_cjdVfTZ6eWzz16wA==/lib/arm64, /system/lib64, /system_ext/lib64]]
+SEARCH_CORRECTION_HOOK | FAIL(method not found: rp3.i)
+WINDOW_FULLSCREEN_HELPER | FAIL(method not found: lg3.q)
+WINDOW_FULLSCREEN_CHECK | FAIL(method not found: lg3.k)
+SHELL_SOFT_INPUT_FLAG | FAIL(no class name in mapper)
+CUSTOMTAB_SOFT_INPUT_FLAG | FAIL(no class name in mapper)
+LONG_PRESS_MENU_SHOW_AT | OK class=com.tuyafeng.support.dialog.a method=h0
+LONG_PRESS_MENU_ANCHOR_VIEW | OK class=com.tuyafeng.support.dialog.a method=j0
+LONG_PRESS_MENU_ANCHOR_VIEW_XY | OK class=com.tuyafeng.support.dialog.a method=i0
+LONG_PRESS_MENU_FIELD_CONTENT_HEIGHT | OK class=com.tuyafeng.support.dialog.a method=d
+LONG_PRESS_MENU_FIELD_CONTENT_TOP | OK class=com.tuyafeng.support.dialog.a method=e
+ADDRESS_BAR_CLASS | FAIL(method not found: vw.m)
+ADDRESS_BAR_FIELD_RELOAD | FAIL(method not found: vw.m)
+ADDRESS_BAR_FIELD_LOADING | FAIL(method not found: vw.r)
+ADDRESS_BAR_FIELD_SCAN_BUTTON | FAIL(method not found: vw.s)
+ICON_LOADER | OK class=t93 method=a
+SEARCH_ICON_DRAWABLE | FAIL(method not found: xg2.C1)
+SEARCH_ICON_NAME | FAIL(method not found: oh2.Tf)
+BACK_ICON_DRAWABLE | FAIL(method not found: xg2.u)
+BACK_ICON_NAME | FAIL(method not found: oh2.qe)
+LIST_SEARCH_TOOLBAR | OK class=fl3 method=c
+LIST_SEARCH_TOOLBAR_BTN | OK class=fl3$b method=a
+LIST_SEARCH_RULE_FRAGMENT | FAIL(method not found: nd3.Z2)
+LIST_SEARCH_RULE_BUILD | FAIL(method not found: nd3.J3)
+LIST_SEARCH_RULE_APPLY | FAIL(method not found: nd3.O3)
+LIST_SEARCH_RULE_ITEM | FAIL(method not found: v61.e)
+LIST_SEARCH_SCRIPT_FRAGMENT | FAIL(method not found: pw2.Z2)
+LIST_SEARCH_SCRIPT_BUILD | FAIL(method not found: pw2.X3)
+LIST_SEARCH_SCRIPT_APPLY | FAIL(method not found: pw2.t4)
+LIST_SEARCH_SCRIPT_ITEM | OK class=tw2 method=a,g
+SETTINGS_SEARCH_INDEX | OK class=v23 method=a
+SETTINGS_SEARCH_ITEM_CLASS | OK class=u23 (no method)
+SETTINGS_SEARCH_RESULTS_FIELD | OK class=p23 method=x0
+SETTINGS_SEARCH_RESULT_CLICK | FAIL(method not found: p23.t3)
+GLASS_ROOT | OK class=zr (no method)
+GLASS_ROOT_REBUILD | FAIL(method not found: zr.j)
+GLASS_MODE_DISPATCH | OK class=mark.via.browser.d method=s9
+GLASS_INSETS | FAIL(no class name in mapper)
+GLASS_FIELD_CONTENT | FAIL(method not found: zr.o)
+GLASS_FIELD_TOP | FAIL(method not found: zr.p)
+GLASS_FIELD_BOTTOM | FAIL(method not found: zr.q)
+GLASS_FIELD_WINDOW_BG | FAIL(no class name in mapper)
+GLASS_FIELD_PROGRESS | FAIL(method not found: zr.m)
+GLASS_SEARCH_ENGINE_BAR | OK class=uv (no method)
+GLASS_MENU_START | FAIL(method not found: ks.R1)
+GLASS_PANEL_CREATE | FAIL(method not found: kc.A1)
+GLASS_SEARCH_CREATE | FAIL(method not found: v90.V1)
+SHELL_WEBVIEW_FIELD | FAIL(no class name in mapper)
+
+summary: ok=23 fail=51

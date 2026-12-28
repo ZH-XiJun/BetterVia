@@ -1,0 +1,102 @@
+BetterVia hook diagnostics
+time: 2026-12-28 09:24:00
+host package: mark.via
+host filesDir: /data/user/0/mark.via/files
+
+[versions]
+detected versionCode: 20260211
+detected versionName: 7.0.0
+user selected versionCode: null
+active mapping versionCode: 20260211
+isVersionSupported(detected): true
+
+[prefs]
+selected_via_version = 20260211
+has_version_selection = true
+last_via_version_code = 20260211
+last_via_version_name = 7.0.0
+last_via_update_time_v2 = 1798420217638
+need_clear_network_mappings = false
+skip_clear_network_mappings = false
+version_mappings = <absent>
+resource_id_mappings = <absent>
+supported_version_codes = 20261210,20261125,20261113,20260823,20260706,20260410,20260211,20251223,20251024,20250907,20250713
+supported_version_names = 7.6.1,7.5.0,7.4.1,7.3.3,7.2.1,7.1.0,7.0.0,6.9.0,6.8.0,6.7.1,6.6.0
+
+[hooks]
+VIA_CHECK_CLASS | OK class=k.a.c0.i.k method=u
+WHITELIST_CORE | OK class=k.a.c0.i.k method=s
+WHITELIST_SNIFF | OK class=k.a.c0.i.k method=a
+WHITELIST_DOWNLOAD | OK class=k.a.c0.i.k method=k
+WHITELIST_SCRIPT | OK class=k.a.c0.i.k method=m
+WHITELIST_AD | OK class=k.a.c0.i.k method=h
+PRIVACY_LOCK_WHITELIST | OK class=k.a.o0.g7 method=f3
+PRIVACY_LOCK_OVERLAY | OK class=e.h.g.g.a0$a method=a
+PRIVACY_LOCK_VERIFY_1 | OK class=k.a.y.bb method=B
+PRIVACY_LOCK_VERIFY_2 | OK class=k.a.z.b0.f method=f
+SETTINGS_ITEM_CLASS | OK class=e.h.g.g.y (no method)
+COMPONENT_BLOCK_CLASS | OK class=e.h.g.g.n (no method)
+COMPONENT_CHECK_METHOD | OK class=k.a.o0.g6 method=X1
+SETTINGS_ITEM_ICON | FAIL(no class name in mapper)
+SETTINGS_ITEM_BIND | FAIL(no class name in mapper)
+COMPONENT_ITEM_TYPE_FIELD | FAIL(class not found: b6.q | ClassNotFoundException: Didn't find class "b6.q" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+FIREBASE_ANALYTICS | OK class=com.google.firebase.analytics.FirebaseAnalytics method=a
+SCRIPT_REPO_1 | OK class=k.a.c0.l.c method=g
+SCRIPT_REPO_2 | OK class=k.a.y.ya method=Sb
+HOMEPAGE_CSS_WRITER_A | FAIL(class not found: i6.c | ClassNotFoundException: Didn't find class "i6.c" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+VIDEO_PLAYER_CLASS | OK class=e.h.g.l.q (no method)
+VIDEO_PLAYER_FIELD_SPEED | OK class=e.h.g.l.q method=D
+VIDEO_PLAYER_FIELD_CALLBACK | OK class=e.h.g.l.q method=A
+VIDEO_PLAYER_FIELD_SPEED_TEXT | OK class=e.h.g.l.q method=s
+VIDEO_PLAYER_FIELD_START_X | OK class=e.h.g.l.q method=R
+VIDEO_PLAYER_FIELD_START_Y | OK class=e.h.g.l.q method=S
+VIDEO_PLAYER_CALLBACK_SET_SPEED | FAIL(class not found: e.h.g.l.q.b | ClassNotFoundException: Didn't find class "e.h.g.l.q.b" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+SEARCH_CORRECTION_HOOK | OK class=e.h.h.g0 method=h
+WINDOW_FULLSCREEN_HELPER | OK class=k.a.z.h0.c2 method=n
+WINDOW_FULLSCREEN_CHECK | OK class=k.a.z.h0.c2 method=f
+SHELL_SOFT_INPUT_FLAG | OK class=mark.via.Shell method=s0
+CUSTOMTAB_SOFT_INPUT_FLAG | OK class=mark.via.CustomTab method=a0
+LONG_PRESS_MENU_SHOW_AT | OK class=e.h.g.c.h method=i0
+LONG_PRESS_MENU_ANCHOR_VIEW | OK class=e.h.g.c.h method=j0
+LONG_PRESS_MENU_ANCHOR_VIEW_XY | OK class=e.h.g.c.h method=k0
+LONG_PRESS_MENU_FIELD_CONTENT_HEIGHT | OK class=e.h.g.c.h method=c
+LONG_PRESS_MENU_FIELD_CONTENT_TOP | OK class=e.h.g.c.h method=e
+ADDRESS_BAR_CLASS | OK class=k.a.z.i0.r0 method=g
+ADDRESS_BAR_FIELD_RELOAD | OK class=k.a.z.i0.r0 method=r
+ADDRESS_BAR_FIELD_LOADING | OK class=k.a.z.i0.r0 method=w
+ADDRESS_BAR_FIELD_SCAN_BUTTON | OK class=k.a.z.i0.r0 method=x
+ICON_LOADER | OK class=k.a.p0.k method=a
+SEARCH_ICON_DRAWABLE | FAIL(no class name in mapper)
+SEARCH_ICON_NAME | FAIL(no class name in mapper)
+BACK_ICON_DRAWABLE | FAIL(no class name in mapper)
+BACK_ICON_NAME | FAIL(no class name in mapper)
+LIST_SEARCH_TOOLBAR | OK class=e.h.g.l.u method=c
+LIST_SEARCH_TOOLBAR_BTN | OK class=e.h.g.l.u$b method=a
+LIST_SEARCH_RULE_FRAGMENT | OK class=k.a.w.u0 method=Z2
+LIST_SEARCH_RULE_BUILD | OK class=k.a.w.u0 method=g3
+LIST_SEARCH_RULE_APPLY | OK class=k.a.w.u0 method=X3
+LIST_SEARCH_RULE_ITEM | OK class=e.h.c.c.c method=d
+LIST_SEARCH_SCRIPT_FRAGMENT | OK class=k.a.h0.h1 method=Z2
+LIST_SEARCH_SCRIPT_BUILD | OK class=k.a.h0.h1 method=i3
+LIST_SEARCH_SCRIPT_APPLY | OK class=k.a.h0.h1 method=c5
+LIST_SEARCH_SCRIPT_ITEM | FAIL(method not found: k.a.h0.i1.g)
+SETTINGS_SEARCH_INDEX | FAIL(class not found: mark.via.settings.search.c | ClassNotFoundException: Didn't find class "mark.via.settings.search.c" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+SETTINGS_SEARCH_ITEM_CLASS | FAIL(class not found: mark.via.settings.search.b | ClassNotFoundException: Didn't find class "mark.via.settings.search.b" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+SETTINGS_SEARCH_RESULTS_FIELD | FAIL(class not found: gb.l6 | ClassNotFoundException: Didn't find class "gb.l6" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+SETTINGS_SEARCH_RESULT_CLICK | FAIL(class not found: gb.l6 | ClassNotFoundException: Didn't find class "gb.l6" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_ROOT | FAIL(class not found: mark.via.browser.z5 | ClassNotFoundException: Didn't find class "mark.via.browser.z5" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_ROOT_REBUILD | FAIL(class not found: mark.via.browser.z5 | ClassNotFoundException: Didn't find class "mark.via.browser.z5" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_MODE_DISPATCH | FAIL(class not found: mark.via.browser.q4 | ClassNotFoundException: Didn't find class "mark.via.browser.q4" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_INSETS | FAIL(class not found: mark.via.browser.q4 | ClassNotFoundException: Didn't find class "mark.via.browser.q4" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_FIELD_CONTENT | FAIL(class not found: mark.via.browser.z5 | ClassNotFoundException: Didn't find class "mark.via.browser.z5" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_FIELD_TOP | FAIL(class not found: mark.via.browser.z5 | ClassNotFoundException: Didn't find class "mark.via.browser.z5" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_FIELD_BOTTOM | FAIL(class not found: mark.via.browser.z5 | ClassNotFoundException: Didn't find class "mark.via.browser.z5" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_FIELD_WINDOW_BG | FAIL(class not found: mark.via.browser.z5 | ClassNotFoundException: Didn't find class "mark.via.browser.z5" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_FIELD_PROGRESS | FAIL(class not found: mark.via.browser.z5 | ClassNotFoundException: Didn't find class "mark.via.browser.z5" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_SEARCH_ENGINE_BAR | FAIL(no class name in mapper)
+GLASS_MENU_START | FAIL(class not found: i8.k | ClassNotFoundException: Didn't find class "i8.k" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_PANEL_CREATE | FAIL(class not found: f8.c | ClassNotFoundException: Didn't find class "f8.c" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+GLASS_SEARCH_CREATE | FAIL(class not found: sb.k0 | ClassNotFoundException: Didn't find class "sb.k0" on path: DexPathList[[zip file "/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/base.apk"],nativeLibraryDirectories=[/data/app/~~Ub8V6goYG2nGQQKBofcv3g==/mark.via-j01GsBKJxKBl4QJrsmnWlQ==/lib/arm64, /system/lib64, /system_ext/lib64]]
+SHELL_WEBVIEW_FIELD | OK class=mark.via.Shell (no method)
+
+summary: ok=47 fail=27
