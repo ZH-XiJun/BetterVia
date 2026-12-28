@@ -67,6 +67,25 @@ final class LocatorFeatures {
                 ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_CLASS,
                 LocatorFeature.byMethodParamOf(
                         ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_ICON, 1));
+
+        // 设置项点击回调（7.6.1 的 p23.s3(xi3)V）：7.7.0 是 ww2.o3(jc3)V。
+        //
+        // 模块入口出现在主设置页后点击无效 —— 因为 Via 的点击分发（ww2.o3）是按
+        // 条目 id 的 switch（1->t91, 2->x82, 3->a3, 5->m, 8->za0, 9->qq2, 10->p23,
+        // 11->ba2, 12->by0）；我们注入的条目 id=1000 不在 switch 里，什么都不做。
+        // 所以必须 hook 这个点击回调，抢在 switch 前把它截下来（见 Hook 里的
+        // PRIVACY_LOCK_OVERLAY 分支）。
+        //
+        // 特征：在 PRIVACY_LOCK_WHITELIST 定位到的类（ww2）里，找参数类型为
+        // SETTINGS_ITEM_CLASS（jc3）的 (jc3)V 方法 —— 唯一命中 ww2.o3
+        // （scan_overlay.py：全 dex 有 5 个 (jc3)V，声明类为 ww2 的只有 1 个）。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.PRIVACY_LOCK_OVERLAY,
+                LocatorFeature.byMethodInLocatedClass(
+                        ViaClassMapping.ClassMethodKey.PRIVACY_LOCK_WHITELIST,
+                        ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_CLASS,
+                        "void",
+                        1));
     }
 
     static LocatorFeature get(ViaClassMapping.ClassMethodKey key) {

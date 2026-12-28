@@ -268,6 +268,8 @@ public final class DexKitLocator {
                 return findByInvokeSignature(key, f);
             case METHOD_IN_CLASS_WITH_FIELD:
                 return findByMethodInClassWithField(key, f);
+            case METHOD_IN_LOCATED_CLASS:
+                return findByMethodInLocatedClass(key, f, context);
             default:
                 return null;
         }
@@ -559,6 +561,64 @@ public final class DexKitLocator {
         if (methods == null || methods.size() != 1) {
             LogUtils.log(
                     "[BetterVia-DexKit] class-with-field " + key.name() + " matched "
+                            + (methods == null ? 0 : methods.size()) + " methods (need exactly 1)");
+            return null;
+        }
+        MethodData hit = methods.get(0);
+        synchronized (sCache) {
+            sParams.put(key, splitParams(sigOf(hit)));
+        }
+        return new ViaClassMapping.ClassMethodMapping(
+                hit.getClassName(), hit.getMethodName(), "");
+    }
+
+    /**
+     * 在「derivedFrom 定位到的类」里，找参数类型为「paramClassKey 定位到的类」的方法。
+     *
+     * 例：PRIVACY_LOCK_OVERLAY（设置项点击回调）= 在 PRIVACY_LOCK_WHITELIST 定位到的
+     * 类（7.7.0 的主设置页 ww2）里，找参数类型为 SETTINGS_ITEM_CLASS（jc3）的
+     * (jc3)V 方法 → 唯一命中 ww2.o3。
+     *
+     * 7.7.0 全 dex 里 (jc3)V 的方法有 5 个，但声明类为 ww2 的只有 ww2.o3。
+     * 7.6.1 的对应物是 p23.s3(xi3)（单参设置项类）。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByMethodInLocatedClass(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f, Context context) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null) {
+            return null;
+        }
+        if (f.derivedFrom == null || f.paramClassKey == null) {
+            return null;
+        }
+        ViaClassMapping.ClassMethodMapping owner = locate(f.derivedFrom, context);
+        if (owner == null || owner.className == null || owner.className.isEmpty()) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] method-in-located-class " + key.name()
+                            + ": owner class " + f.derivedFrom + " not located");
+            return null;
+        }
+        ViaClassMapping.ClassMethodMapping paramCls = locate(f.paramClassKey, context);
+        if (paramCls == null || paramCls.className == null || paramCls.className.isEmpty()) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] method-in-located-class " + key.name()
+                            + ": param class " + f.paramClassKey + " not located");
+            return null;
+        }
+        MethodMatcher matcher =
+                MethodMatcher.create()
+                        .declaredClass(owner.className)
+                        .paramTypes(paramCls.className);
+        if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
+            matcher.returnType(f.returnType);
+        }
+        if (f.paramCount >= 0) {
+            matcher.paramCount(f.paramCount);
+        }
+        MethodDataList methods = bridge.findMethod(FindMethod.create().matcher(matcher));
+        if (methods == null || methods.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] method-in-located-class " + key.name() + " matched "
                             + (methods == null ? 0 : methods.size()) + " methods (need exactly 1)");
             return null;
         }
