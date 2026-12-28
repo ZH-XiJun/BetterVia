@@ -62,5 +62,5 @@ dependencies {
 	// DexKit 是 Kotlin 写的：它的 API（如 MethodMatcher.paramCount 的 IntRange 重载）
 	// 在编译期需要 kotlin.ranges.IntRange 才能让 javac 解析重载，否则报
 	// "cannot access IntRange / class file for kotlin.ranges.IntRange not found"。
-	implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.22'
+	implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.24'
 }
