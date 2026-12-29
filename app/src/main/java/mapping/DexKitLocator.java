@@ -4,12 +4,16 @@ import android.content.Context;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindClass;
+import org.luckypray.dexkit.query.FindField;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.ClassMatcher;
+import org.luckypray.dexkit.query.matchers.FieldMatcher;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.query.matchers.MethodsMatcher;
 import org.luckypray.dexkit.result.ClassData;
 import org.luckypray.dexkit.result.ClassDataList;
+import org.luckypray.dexkit.result.FieldData;
+import org.luckypray.dexkit.result.FieldDataList;
 import org.luckypray.dexkit.result.MethodData;
 import org.luckypray.dexkit.result.MethodDataList;
 
@@ -292,6 +296,8 @@ public final class DexKitLocator {
                 return findByMethodInClassWithField(key, f);
             case METHOD_IN_LOCATED_CLASS:
                 return findByMethodInLocatedClass(key, f, context);
+            case FIELD_BY_READER:
+                return findByFieldByReader(key, f, context);
             default:
                 return null;
         }
@@ -668,6 +674,55 @@ public final class DexKitLocator {
         }
         return new ViaClassMapping.ClassMethodMapping(
                 hit.getClassName(), hit.getMethodName(), "");
+    }
+
+    /**
+     * 字段特征：在 owner 类里，找「被某个签名的方法读取」的字段。
+     *
+     * 例：SETTINGS_SEARCH_RESULTS_FIELD = 在 PRIVACY_LOCK_WHITELIST 定位到的类（ww2）里，
+     * 找被 (int)V 方法（p3，结果点击）读的 java.util.List 字段 → ww2.x0。
+     *
+     * 7.7.0 的 ww2 里有两个 List 字段：w0 被 q3()V 读，x0 只被 p3(I)V 读；
+     * 7.6.1 的 p23 也一样（t3(I)V 读 x0）。
+     *
+     * 返回的 ClassMethodMapping 的 methodName 位放字段名（这个 key 的调用方式就是
+     * getMethodName(...) 当字段名用）。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByFieldByReader(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f, Context context) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null || f.derivedFrom == null) {
+            return null;
+        }
+        ViaClassMapping.ClassMethodMapping owner = locate(f.derivedFrom, context);
+        if (owner == null || owner.className == null || owner.className.isEmpty()) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] field-by-reader " + key.name()
+                            + ": owner class " + f.derivedFrom + " not located");
+            return null;
+        }
+        FieldMatcher fieldMatcher = FieldMatcher.create().declaredClass(owner.className);
+        if (f.fieldType != null && !f.fieldType.isEmpty()) {
+            fieldMatcher.type(f.fieldType);
+        }
+        MethodMatcher readerMatcher = MethodMatcher.create();
+        if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
+            readerMatcher.returnType(f.returnType);
+        }
+        if (f.paramTypes != null && f.paramTypes.length > 0) {
+            readerMatcher.paramTypes(f.paramTypes);
+        }
+        fieldMatcher.readMethods(MethodsMatcher.create().add(readerMatcher));
+        FieldDataList fields = bridge.findField(FindField.create().matcher(fieldMatcher));
+        if (fields == null || fields.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] field-by-reader " + key.name() + " matched "
+                            + (fields == null ? 0 : fields.size()) + " fields (need exactly 1)");
+            return null;
+        }
+        FieldData hit = fields.get(0);
+        return new ViaClassMapping.ClassMethodMapping(
+                hit.getClassName(), hit.getFieldName(), "");
     }
 
     /**

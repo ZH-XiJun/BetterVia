@@ -30,6 +30,8 @@ public final class LocatorFeature {
         METHOD_IN_CLASS_WITH_FIELD,
         /** 方法特征：在 derivedFrom 定位到的类里，找参数类型为 paramClassKey 定位到的类的某个方法 */
         METHOD_IN_LOCATED_CLASS,
+        /** 字段特征：在 derivedFrom 定位到的类里，找「被某个签名的方法读取」的字段 */
+        FIELD_BY_READER,
     }
 
     /** 特征类型 */
@@ -229,6 +231,27 @@ public final class LocatorFeature {
         return new LocatorFeature(
                 Kind.METHOD_IN_LOCATED_CLASS, null, null, returnType, null, ownerClassKey, -1, paramCount,
                 null, null, null, null, paramClassKey, -1, null);
+    }
+
+    /**
+     * 字段特征：在 ownerClassKey 定位到的类里，找「被某个签名的方法读取」的字段。
+     *
+     * 例：SETTINGS_SEARCH_RESULTS_FIELD（7.6.1 的 p23.x0 / 7.7.0 的 ww2.x0）=
+     * 「在主设置页类里，找被 (int)V 方法（= SETTINGS_SEARCH_RESULT_CLICK，结果点击）
+     *   读取的 java.util.List 字段」。
+     *
+     * 7.7.0 的 ww2 里有两个 List 字段（w0、x0）：w0 被 q3()V 读，x0 只被 p3(I)V 读。
+     * 7.6.1 的 p23 也一样（t3(I)V 读 x0）。
+     * 返回值放在 ClassMethodMapping 的 methodName 位（这个 key 的用法就是拿它当字段名）。
+     */
+    public static LocatorFeature byFieldByReader(
+            ViaClassMapping.ClassMethodKey ownerClassKey,
+            String fieldType,
+            String readerReturnType,
+            String... readerParamTypes) {
+        return new LocatorFeature(
+                Kind.FIELD_BY_READER, null, null, readerReturnType, readerParamTypes, ownerClassKey, -1, -1,
+                null, null, null, fieldType, null, -1, null);
     }
 
     /**

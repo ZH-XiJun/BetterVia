@@ -112,6 +112,38 @@ final class LocatorFeatures {
                                 "void",
                                 1)
                         .withParamTypes("int"));
+
+        // 设置搜索结果条目类（7.6.1 的 u23）：7.7.0 是 bx2。
+        // 7.7.0 重构了设置搜索：ex2 变成 builder（<init>(Context,Class,int[]) + b/c/d/e 链），
+        // ex2.e 里 new 的「结果条目」是 bx2 —— 它的构造器签名和 7.6.1 的 u23 一模一样：
+        //   (String, String, String[], Class, Bundle, int, String[])V
+        // 所以 SettingsSearchHelper.createEntry 的 findConstructorExact(...) 不用改。
+        // 该签名在 7.7.0 全 dex 中唯一（只有 bx2.<init>）。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.SETTINGS_SEARCH_ITEM_CLASS,
+                LocatorFeature.byMethod(
+                        "void",
+                        "Ljava/lang/String;",
+                        "Ljava/lang/String;",
+                        "[Ljava/lang/String;",
+                        "Ljava/lang/Class;",
+                        "Landroid/os/Bundle;",
+                        "I",
+                        "[Ljava/lang/String;"));
+
+        // 设置搜索结果列表字段（7.6.1 的 p23.x0）：7.7.0 是 ww2.x0。
+        // 用法（SettingsSearchHelper）：点击结果时 param.thisObject 上按字段名取 List。
+        // 特征：在 PRIVACY_LOCK_WHITELIST 定位到的类（ww2）里，找被 (int)V 方法
+        // （= SETTINGS_SEARCH_RESULT_CLICK，p3）读的 java.util.List 字段。
+        // ww2 有两个 List 字段：w0 被 q3()V 读，x0 只被 p3(I)V 读（dump_field_refs.py 验证）。
+        // 7.6.1 的 p23 同理（t3(I)V 读 x0）。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.SETTINGS_SEARCH_RESULTS_FIELD,
+                LocatorFeature.byFieldByReader(
+                        ViaClassMapping.ClassMethodKey.PRIVACY_LOCK_WHITELIST,
+                        "java.util.List",
+                        "void",
+                        "int"));
     }
 
     static LocatorFeature get(ViaClassMapping.ClassMethodKey key) {
