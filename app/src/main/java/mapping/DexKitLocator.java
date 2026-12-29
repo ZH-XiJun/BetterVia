@@ -298,6 +298,8 @@ public final class DexKitLocator {
                 return findByMethodInLocatedClass(key, f, context);
             case FIELD_BY_READER:
                 return findByFieldByReader(key, f, context);
+            case METHOD_CALLED_BY:
+                return findByMethodCalledBy(key, f, context);
             default:
                 return null;
         }
@@ -723,6 +725,60 @@ public final class DexKitLocator {
         FieldData hit = fields.get(0);
         return new ViaClassMapping.ClassMethodMapping(
                 hit.getClassName(), hit.getFieldName(), "");
+    }
+
+    /**
+     * 找「被 derivedFrom 定位到的类里、签名匹配 caller 的方法所调用」的方法。
+     *
+     * 例：SETTINGS_SEARCH_INDEX = 被 PRIVACY_LOCK_WHITELIST 定位到的类（ww2 主设置页）里
+     * 某个 ()V 方法调用的 (Context)List 方法 → 唯一命中 cx2.a（ww2.q3()V 调的）。
+     *
+     * 上一版用 MethodsMatcher.countMin 想表达「invoke 了很多 (Context)List 方法」，
+     * 但真机上 matched 3 methods（countMin 的语义和预期不符），所以换成 addCaller 这个
+     * DexKit 语义明确的「被谁调用」。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByMethodCalledBy(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f, Context context) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null || f.derivedFrom == null) {
+            return null;
+        }
+        ViaClassMapping.ClassMethodMapping owner = locate(f.derivedFrom, context);
+        if (owner == null || owner.className == null || owner.className.isEmpty()) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] called-by " + key.name()
+                            + ": owner class " + f.derivedFrom + " not located");
+            return null;
+        }
+        MethodMatcher caller = MethodMatcher.create().declaredClass(owner.className);
+        if (f.invokedReturnType != null
+                && !f.invokedReturnType.isEmpty()
+                && !"*".equals(f.invokedReturnType)) {
+            caller.returnType(f.invokedReturnType);
+        }
+        if (f.paramCount >= 0) {
+            caller.paramCount(f.paramCount);
+        }
+        MethodMatcher matcher = MethodMatcher.create().addCaller(caller);
+        if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
+            matcher.returnType(f.returnType);
+        }
+        if (f.paramTypes != null && f.paramTypes.length > 0) {
+            matcher.paramTypes(f.paramTypes);
+        }
+        MethodDataList methods = bridge.findMethod(FindMethod.create().matcher(matcher));
+        if (methods == null || methods.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] called-by " + key.name() + " matched "
+                            + (methods == null ? 0 : methods.size()) + " methods (need exactly 1)");
+            return null;
+        }
+        MethodData hit = methods.get(0);
+        synchronized (sCache) {
+            sParams.put(key, splitParams(sigOf(hit)));
+        }
+        return new ViaClassMapping.ClassMethodMapping(
+                hit.getClassName(), hit.getMethodName(), "");
     }
 
     /**

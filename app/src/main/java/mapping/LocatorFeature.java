@@ -32,6 +32,8 @@ public final class LocatorFeature {
         METHOD_IN_LOCATED_CLASS,
         /** 字段特征：在 derivedFrom 定位到的类里，找「被某个签名的方法读取」的字段 */
         FIELD_BY_READER,
+        /** 方法特征：找「被 derivedFrom 定位到的类里某个签名的方法调用」的方法 */
+        METHOD_CALLED_BY,
     }
 
     /** 特征类型 */
@@ -252,6 +254,30 @@ public final class LocatorFeature {
         return new LocatorFeature(
                 Kind.FIELD_BY_READER, null, null, readerReturnType, readerParamTypes, ownerClassKey, -1, -1,
                 null, null, null, fieldType, null, -1, null);
+    }
+
+    /**
+     * 找「被 ownerClassKey 定位到的类里、签名匹配 caller 的方法所调用」的方法。
+     *
+     * 例：SETTINGS_SEARCH_INDEX（7.7.0 的 cx2.a）=
+     * 「被主设置页类 ww2 里某个 ()V 方法调用的 (Context)List 方法」。
+     *
+     * 7.7.0 的 ww2 里只有 q3()V 调了一个 (Context)List 方法（cx2.a）；
+     * 7.6.1 的 p23 里也只有 u3()V 调了 v23.a —— 两版同构（find_caller.py 验证）。
+     *
+     * 为什么换这个特征：之前用 MethodsMatcher.countMin 的语义在 DexKit 里对不上
+     * （真机上 invoke-sig SETTINGS_SEARCH_INDEX matched 3 methods，不唯一）。
+     * addCaller 是 DexKit 里语义明确的「被谁调用」。
+     */
+    public static LocatorFeature byMethodCalledByLocatedClass(
+            ViaClassMapping.ClassMethodKey ownerClassKey,
+            String targetReturnType,
+            String[] targetParamTypes,
+            String callerReturnType,
+            int callerParamCount) {
+        return new LocatorFeature(
+                Kind.METHOD_CALLED_BY, null, null, targetReturnType, targetParamTypes, ownerClassKey, -1,
+                callerParamCount, null, callerReturnType, null, null, null, -1, null);
     }
 
     /**

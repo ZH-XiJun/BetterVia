@@ -88,16 +88,22 @@ final class LocatorFeatures {
                         1));
 
         // 设置项搜索索引（7.6.1 的 v23.a(Context)List）：7.7.0 是 cx2.a。
-        // 它是「聚合器」：对几十个设置子页的 (Context)->List 方法逐个 addAll。
-        //   - 返回 java.util.List、1 个参数
-        //   - 方法体里 invoke 了 ≥5 个 (Context)->List 方法
-        // 7.7.0 全 dex 里唯一命中 cx2.a（44 个）；另一个 (Context)List 方法的
-        // tk3.e 只 invoke 了 1 个，被 countMin 滤掉。7.6.1 上同样唯一命中 v23.a（45 个）
-        // （scan_settings_search.py 验证）。
+        //
+        // 第一版用「(Context)List + 调了 ≥5 个 (Context)List」—— 真机上
+        //   invoke-sig SETTINGS_SEARCH_INDEX matched 3 methods (need exactly 1)
+        // 说明 MethodsMatcher.countMin 的语义和预期不符。换成「被主设置页调」：
+        //   - 返回 java.util.List、1 个参数 (Context)
+        //   - 被 PRIVACY_LOCK_WHITELIST 定位到的类（ww2）里某个 ()V 方法 addCaller
+        // 7.7.0：ww2 里只有 q3()V 调了 (Context)List 方法（cx2.a）；
+        // 7.6.1：p23 里只有 u3()V 调了 v23.a —— 两版同构（find_caller.py 验证）。
         TABLE.put(
                 ViaClassMapping.ClassMethodKey.SETTINGS_SEARCH_INDEX,
-                LocatorFeature.byInvokeSignatureCountMin(
-                        "java.util.List", 1, 5, "java.util.List", "android.content.Context"));
+                LocatorFeature.byMethodCalledByLocatedClass(
+                        ViaClassMapping.ClassMethodKey.PRIVACY_LOCK_WHITELIST,
+                        "java.util.List",
+                        new String[] {"android.content.Context"},
+                        "void",
+                        0));
 
         // 设置搜索结果点击（7.6.1 的 p23.t3(int)V）：7.7.0 是 ww2.p3(int)V。
         // 在 PRIVACY_LOCK_WHITELIST 定位到的类（ww2 主设置页）里找 (int)V 方法 ——
