@@ -300,6 +300,10 @@ public final class DexKitLocator {
                 return findByFieldByReader(key, f, context);
             case METHOD_CALLED_BY:
                 return findByMethodCalledBy(key, f, context);
+            case METHOD_IN_STRING_CLASS:
+                return findByMethodInStringClass(key, f);
+            case FIELD_BY_WRITER:
+                return findByFieldByWriter(key, f, context);
             default:
                 return null;
         }
@@ -779,6 +783,91 @@ public final class DexKitLocator {
         }
         return new ViaClassMapping.ClassMethodMapping(
                 hit.getClassName(), hit.getMethodName(), "");
+    }
+
+    /**
+     * 先用字符串常量定位类（唯一），再在这个类里找指定签名的方法（唯一）。
+     * 例：COMPONENT_CHECK_METHOD = 用了 about.filing 的类 m 里的 (View,Bundle)V（S1）。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByMethodInStringClass(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null || f.strings == null || f.strings.length == 0) {
+            return null;
+        }
+        ClassDataList classes =
+                bridge.findClass(
+                        FindClass.create()
+                                .matcher(ClassMatcher.create().usingStrings(f.strings)));
+        if (classes == null || classes.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] method-in-string-class " + key.name()
+                            + ": strings matched " + (classes == null ? 0 : classes.size())
+                            + " classes (need exactly 1)");
+            return null;
+        }
+        String owner = classes.get(0).getName();
+        MethodMatcher matcher = MethodMatcher.create().declaredClass(owner);
+        if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
+            matcher.returnType(f.returnType);
+        }
+        if (f.paramTypes != null && f.paramTypes.length > 0) {
+            matcher.paramTypes(f.paramTypes);
+        }
+        MethodDataList methods = bridge.findMethod(FindMethod.create().matcher(matcher));
+        if (methods == null || methods.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] method-in-string-class " + key.name() + " matched "
+                            + (methods == null ? 0 : methods.size()) + " methods (need exactly 1)");
+            return null;
+        }
+        MethodData hit = methods.get(0);
+        synchronized (sCache) {
+            sParams.put(key, splitParams(sigOf(hit)));
+        }
+        return new ViaClassMapping.ClassMethodMapping(
+                hit.getClassName(), hit.getMethodName(), "");
+    }
+
+    /**
+     * 字段特征：在 owner 类里找「被指定签名的构造/方法写入」的字段（唯一）。
+     * 例：COMPONENT_ITEM_TYPE_FIELD = 设置条目类里被 <init>(int,String,String,Z) 写入的 int 字段。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByFieldByWriter(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f, Context context) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null || f.derivedFrom == null) {
+            return null;
+        }
+        ViaClassMapping.ClassMethodMapping owner = locate(f.derivedFrom, context);
+        if (owner == null || owner.className == null || owner.className.isEmpty()) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] field-by-writer " + key.name()
+                            + ": owner class " + f.derivedFrom + " not located");
+            return null;
+        }
+        FieldMatcher fieldMatcher = FieldMatcher.create().declaredClass(owner.className);
+        if (f.fieldType != null && !f.fieldType.isEmpty()) {
+            fieldMatcher.type(f.fieldType);
+        }
+        MethodMatcher writer = MethodMatcher.create();
+        if (f.returnType != null && !f.returnType.isEmpty()) {
+            writer.name(f.returnType);
+        }
+        if (f.paramTypes != null && f.paramTypes.length > 0) {
+            writer.paramTypes(f.paramTypes);
+        }
+        fieldMatcher.writeMethods(MethodsMatcher.create().add(writer));
+        FieldDataList fields = bridge.findField(FindField.create().matcher(fieldMatcher));
+        if (fields == null || fields.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] field-by-writer " + key.name() + " matched "
+                            + (fields == null ? 0 : fields.size()) + " fields (need exactly 1)");
+            return null;
+        }
+        FieldData hit = fields.get(0);
+        return new ViaClassMapping.ClassMethodMapping(
+                hit.getClassName(), hit.getFieldName(), "");
     }
 
     /**

@@ -150,6 +150,45 @@ final class LocatorFeatures {
                         "java.util.List",
                         "void",
                         "int"));
+
+        // 组件条目类（7.6.1 的 xi3）：7.7.0 是 jc3 —— 和 SETTINGS_ITEM_CLASS 同一个类。
+        // ComponentBlockHelper 拿它做「list 里 item.getClass().getName() 对不上就跳过」的判据。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.COMPONENT_BLOCK_CLASS,
+                LocatorFeature.byMethodParamOf(
+                        ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_ICON, 1));
+
+        // 组件列表页的 onViewCreated（7.6.1 的 m.V1(View,Bundle)V）：7.7.0 是 m.S1。
+        //
+        // m 是另一个设置页（不是主设置页 ww2）：与 p23/ww2 同 super 基类模型、
+        // 有 (Context)List 条目列表（7.6.1 m.j3 / 7.7.0 m.f3）和 (View,Bundle)V。
+        //
+        // 特征：用了字符串 about.filing 的类（唯一：7.6.1 只有 m.j3、7.7.0 只有 m.f3，
+        // find_string_users.py 验证）里唯一的 (View,Bundle)V 方法。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.COMPONENT_CHECK_METHOD,
+                LocatorFeature.byMethodInStringClass(
+                        new String[] {"about.filing"},
+                        "void",
+                        "android.view.View",
+                        "android.os.Bundle"));
+
+        // 组件条目类型字段（7.6.1 的 xi3.d，int）：7.7.0 是 jc3.c。
+        // 7.7.0 的 jc3 字段：b:I、c:I、d:String、e:Z、f:Z —— 两个 int 的 getter
+        // 都是 ()I 同签名（c()读b、d()读c），FIELD_BY_READER 分不开；但写入方不同：
+        //   b ← <init>(I,I,String)（id）
+        //   c ← <init>(I,String,String,Z)（type）
+        // 7.6.1 的 xi3 同构（d ← <init>(I,String,String,Z)）。所以用 writer 定位。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.COMPONENT_ITEM_TYPE_FIELD,
+                LocatorFeature.byFieldByWriter(
+                        ViaClassMapping.ClassMethodKey.COMPONENT_BLOCK_CLASS,
+                        "int",
+                        "<init>",
+                        "int",
+                        "java.lang.String",
+                        "java.lang.String",
+                        "boolean"));
     }
 
     static LocatorFeature get(ViaClassMapping.ClassMethodKey key) {

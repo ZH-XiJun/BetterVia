@@ -34,6 +34,10 @@ public final class LocatorFeature {
         FIELD_BY_READER,
         /** 方法特征：找「被 derivedFrom 定位到的类里某个签名的方法调用」的方法 */
         METHOD_CALLED_BY,
+        /** 方法特征：先用字符串定位类，再在类里找某个签名的方法 */
+        METHOD_IN_STRING_CLASS,
+        /** 字段特征：在 derivedFrom 定位到的类里，找「被某个签名的方法写入」的字段 */
+        FIELD_BY_WRITER,
     }
 
     /** 特征类型 */
@@ -278,6 +282,40 @@ public final class LocatorFeature {
         return new LocatorFeature(
                 Kind.METHOD_CALLED_BY, null, null, targetReturnType, targetParamTypes, ownerClassKey, -1,
                 callerParamCount, null, callerReturnType, null, null, null, -1, null);
+    }
+
+    /**
+     * 先用字符串常量定位类（唯一），再在这个类里找指定签名的方法（唯一）。
+     *
+     * 例：COMPONENT_CHECK_METHOD（7.7.0 的 m.S1(View,Bundle)V）=「用了字符串 about.filing 的类」
+     * 里唯一的 (View,Bundle)V 方法。7.6.1 的同构类是 m（V1(View,Bundle)V），
+     * 同様に用了 about.filing（find_string_users.py 验证）。
+     */
+    public static LocatorFeature byMethodInStringClass(
+            String[] strings, String returnType, String... paramTypes) {
+        return new LocatorFeature(
+                Kind.METHOD_IN_STRING_CLASS, strings, null, returnType, paramTypes, null, -1, -1,
+                null, null, null, null, null, -1, null);
+    }
+
+    /**
+     * 字段特征：在 ownerClassKey 定位到的类里，找「被指定签名的方法/构造写入」的字段。
+     *
+     * 例：COMPONENT_ITEM_TYPE_FIELD（7.6.1 的 xi3.d / 7.7.0 的 jc3.c）=
+     * 「设置条目类里，被 <init>(int,String,String,boolean) 写入的 int 字段」。
+     *
+     * 为什么不用 FIELD_BY_READER：设置条目类里有两个 int 字段（b=id、c=type），
+     * 两者的 getter 都是 ()I 同签名，按 reader 签名分不开；但写入方不同——
+     * c 只在 4 参构造 (I,String,String,Z) 里赋值（7.6.1 的 d 同）。用 writer 可唯一命中。
+     */
+    public static LocatorFeature byFieldByWriter(
+            ViaClassMapping.ClassMethodKey ownerClassKey,
+            String fieldType,
+            String writerName,
+            String... writerParamTypes) {
+        return new LocatorFeature(
+                Kind.FIELD_BY_WRITER, null, null, writerName, writerParamTypes, ownerClassKey, -1, -1,
+                null, null, null, fieldType, null, -1, null);
     }
 
     /**
