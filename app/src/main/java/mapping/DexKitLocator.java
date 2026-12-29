@@ -618,7 +618,7 @@ public final class DexKitLocator {
         if (bridge == null) {
             return null;
         }
-        if (f.derivedFrom == null || f.paramClassKey == null) {
+        if (f.derivedFrom == null) {
             return null;
         }
         ViaClassMapping.ClassMethodMapping owner = locate(f.derivedFrom, context);
@@ -628,17 +628,27 @@ public final class DexKitLocator {
                             + ": owner class " + f.derivedFrom + " not located");
             return null;
         }
-        ViaClassMapping.ClassMethodMapping paramCls = locate(f.paramClassKey, context);
-        if (paramCls == null || paramCls.className == null || paramCls.className.isEmpty()) {
-            LogUtils.log(
-                    "[BetterVia-DexKit] method-in-located-class " + key.name()
-                            + ": param class " + f.paramClassKey + " not located");
-            return null;
+        // 参数类型有两种指定方式：显式 paramTypes（如 "int"），或 paramClassKey 定位到的类
+        String[] paramTypes = null;
+        if (f.paramTypes != null && f.paramTypes.length > 0) {
+            paramTypes = f.paramTypes;
+        } else {
+            if (f.paramClassKey == null) {
+                return null;
+            }
+            ViaClassMapping.ClassMethodMapping paramCls = locate(f.paramClassKey, context);
+            if (paramCls == null || paramCls.className == null || paramCls.className.isEmpty()) {
+                LogUtils.log(
+                        "[BetterVia-DexKit] method-in-located-class " + key.name()
+                                + ": param class " + f.paramClassKey + " not located");
+                return null;
+            }
+            paramTypes = new String[] {paramCls.className};
         }
         MethodMatcher matcher =
                 MethodMatcher.create()
                         .declaredClass(owner.className)
-                        .paramTypes(paramCls.className);
+                        .paramTypes(paramTypes);
         if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
             matcher.returnType(f.returnType);
         }

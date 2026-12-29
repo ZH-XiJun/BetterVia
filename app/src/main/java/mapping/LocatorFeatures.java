@@ -98,6 +98,20 @@ final class LocatorFeatures {
                 ViaClassMapping.ClassMethodKey.SETTINGS_SEARCH_INDEX,
                 LocatorFeature.byInvokeSignatureCountMin(
                         "java.util.List", 1, 5, "java.util.List", "android.content.Context"));
+
+        // 设置搜索结果点击（7.6.1 的 p23.t3(int)V）：7.7.0 是 ww2.p3(int)V。
+        // 在 PRIVACY_LOCK_WHITELIST 定位到的类（ww2 主设置页）里找 (int)V 方法 ——
+        // ww2 里只有一个 (int)V（p3）。
+        // 7.6.1 的 t3 还用了字符串 "settings_search_target"（从 Bundle 取目标页 id），
+        // 但 7.7.0 里该字符串有 6 个引用，所以改用「ww2 + (int)V」这个组合。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.SETTINGS_SEARCH_RESULT_CLICK,
+                LocatorFeature.byMethodInLocatedClass(
+                                ViaClassMapping.ClassMethodKey.PRIVACY_LOCK_WHITELIST,
+                                ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_CLASS,
+                                "void",
+                                1)
+                        .withParamTypes("int"));
     }
 
     static LocatorFeature get(ViaClassMapping.ClassMethodKey key) {

@@ -231,6 +231,19 @@ public final class LocatorFeature {
                 null, null, null, null, paramClassKey, -1, null);
     }
 
+    /**
+     * 给 METHOD_IN_LOCATED_CLASS 显式指定参数类型（点号名，如 "int"）。
+     *
+     * 例：SETTINGS_SEARCH_RESULT_CLICK（7.7.0 的 ww2.p3(int)V）——
+     * 「在 ww2（PRIVACY_LOCK_WHITELIST 的类）里找 (int)V 方法」→ ww2 里只有 p3 一个。
+     * 传了 paramTypes 后就不再需要 paramClassKey。
+     */
+    public LocatorFeature withParamTypes(String... types) {
+        return new LocatorFeature(
+                kind, strings, superClass, returnType, types, derivedFrom, paramIndex, paramCount, usingString,
+                invokedReturnType, invokedParamTypes, fieldType, paramClassKey, invokeCountMin, methodHint);
+    }
+
     /** 指定定位后要取的方法名（可选；不指定就由调用方决定怎么用） */
     public LocatorFeature withMethodHint(String methodName) {
         return new LocatorFeature(
