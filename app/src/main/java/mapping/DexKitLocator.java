@@ -7,6 +7,7 @@ import org.luckypray.dexkit.query.FindClass;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.ClassMatcher;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
+import org.luckypray.dexkit.query.matchers.MethodsMatcher;
 import org.luckypray.dexkit.result.ClassData;
 import org.luckypray.dexkit.result.ClassDataList;
 import org.luckypray.dexkit.result.MethodData;
@@ -529,7 +530,15 @@ public final class DexKitLocator {
         if (f.invokedParamTypes != null && f.invokedParamTypes.length > 0) {
             callee.paramTypes(f.invokedParamTypes);
         }
-        MethodMatcher matcher = MethodMatcher.create().addInvoke(callee);
+        MethodMatcher matcher;
+        if (f.invokeCountMin > 0) {
+            // 要求「被调签名匹配的目标」至少 invokeCountMin 个（MethodsMatcher.countMin）
+            MethodsMatcher mm =
+                    MethodsMatcher.create().add(callee).countMin(f.invokeCountMin);
+            matcher = MethodMatcher.create().invokeMethods(mm);
+        } else {
+            matcher = MethodMatcher.create().addInvoke(callee);
+        }
         if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
             matcher.returnType(f.returnType);
         }

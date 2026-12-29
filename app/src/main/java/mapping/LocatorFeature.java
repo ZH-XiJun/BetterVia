@@ -71,6 +71,9 @@ public final class LocatorFeature {
     /** METHOD_IN_LOCATED_CLASS 类：方法参数类型所在的 key（如 SETTINGS_ITEM_CLASS -> jc3） */
     public final ViaClassMapping.ClassMethodKey paramClassKey;
 
+    /** METHOD_INVOKE_SIG 类：invoke 匹配数量下限（<=0 表示不限制、要求唯一命中） */
+    public final int invokeCountMin;
+
     /** 定位到的类里要取的“方法名”。为空时表示只需要类名（如字段型 hook） */
     public final String methodHint;
 
@@ -88,6 +91,7 @@ public final class LocatorFeature {
             String[] invokedParamTypes,
             String fieldType,
             ViaClassMapping.ClassMethodKey paramClassKey,
+            int invokeCountMin,
             String methodHint) {
         this.kind = kind;
         this.strings = strings;
@@ -102,17 +106,18 @@ public final class LocatorFeature {
         this.invokedParamTypes = invokedParamTypes;
         this.fieldType = fieldType;
         this.paramClassKey = paramClassKey;
+        this.invokeCountMin = invokeCountMin;
         this.methodHint = methodHint;
     }
 
     /** 用字符串常量特征定位：这些字符串必须都出现在同一个类里。 */
     public static LocatorFeature byStrings(String... strings) {
-        return new LocatorFeature(Kind.STRING, strings, null, null, null, null, -1, -1, null, null, null, null, null, null);
+        return new LocatorFeature(Kind.STRING, strings, null, null, null, null, -1, -1, null, null, null, null, null, -1, null);
     }
 
     /** 用父类特征定位。 */
     public static LocatorFeature bySuperClass(String superClass) {
-        return new LocatorFeature(Kind.SUPERCLASS, null, superClass, null, null, null, -1, -1, null, null, null, null, null, null);
+        return new LocatorFeature(Kind.SUPERCLASS, null, superClass, null, null, null, -1, -1, null, null, null, null, null, -1, null);
     }
 
     /**
@@ -122,14 +127,14 @@ public final class LocatorFeature {
      * 命中 0 个或多个方法时放弃（见 DexKitLocator 的唯一命中判定）。
      */
     public static LocatorFeature byMethod(String returnType, String... paramTypes) {
-        return new LocatorFeature(Kind.METHOD, null, null, returnType, paramTypes, null, -1, -1, null, null, null, null, null, null);
+        return new LocatorFeature(Kind.METHOD, null, null, returnType, paramTypes, null, -1, -1, null, null, null, null, null, -1, null);
     }
 
     /** 取另一个 key 所定位方法（或类）的第 index 个参数类型作为类名。 */
     public static LocatorFeature byMethodParamOf(
             ViaClassMapping.ClassMethodKey sourceKey, int index) {
         return new LocatorFeature(
-                Kind.METHOD_PARAM, null, null, null, null, sourceKey, index, -1, null, null, null, null, null, null);
+                Kind.METHOD_PARAM, null, null, null, null, sourceKey, index, -1, null, null, null, null, null, -1, null);
     }
 
     /**
@@ -145,7 +150,7 @@ public final class LocatorFeature {
             String usingString) {
         return new LocatorFeature(
                 Kind.METHOD_INVOKE, null, null, returnType, null, targetClassKey, -1, paramCount,
-                usingString, null, null, null, null, null);
+                usingString, null, null, null, null, -1, null);
     }
 
     /**
@@ -162,7 +167,29 @@ public final class LocatorFeature {
             String returnType, int paramCount, String invokedReturnType, String... invokedParamTypes) {
         return new LocatorFeature(
                 Kind.METHOD_INVOKE_SIG, null, null, returnType, null, null, -1, paramCount,
-                null, invokedReturnType, invokedParamTypes, null, null, null);
+                null, invokedReturnType, invokedParamTypes, null, null, -1, null);
+    }
+
+    /**
+     * 同 byInvokeSignature，但要求「被调签名匹配的方法」有至少 countMin 个命中。
+     *
+     * 例：SETTINGS_SEARCH_INDEX（7.7.0 的 cx2.a）=
+     * 「(Context) -> List 方法 + 方法体里调用了 ≥5 个 (Context) -> List 方法」。
+     *
+     * 7.6.1 的 v23.a(Context)List 也是同一形态（45 个 (Context)List 调用）；
+     * 7.7.0 全 dex 里满足该条件的只有 cx2.a 一个（44 个），
+     * 另一个「(Context)List 且调了 (Context)List」的 tk3.e 只调了 1 个，被 countMin 滤掉
+     * （scan_settings_search.py 验证）。
+     */
+    public static LocatorFeature byInvokeSignatureCountMin(
+            String returnType,
+            int paramCount,
+            int countMin,
+            String invokedReturnType,
+            String... invokedParamTypes) {
+        return new LocatorFeature(
+                Kind.METHOD_INVOKE_SIG, null, null, returnType, null, null, -1, paramCount,
+                null, invokedReturnType, invokedParamTypes, null, null, countMin, null);
     }
 
     /**
@@ -180,7 +207,7 @@ public final class LocatorFeature {
             String returnType, int paramCount, String fieldType) {
         return new LocatorFeature(
                 Kind.METHOD_IN_CLASS_WITH_FIELD, null, null, returnType, null, null, -1, paramCount,
-                null, null, null, fieldType, null, null);
+                null, null, null, fieldType, null, -1, null);
     }
 
     /**
@@ -201,13 +228,13 @@ public final class LocatorFeature {
             int paramCount) {
         return new LocatorFeature(
                 Kind.METHOD_IN_LOCATED_CLASS, null, null, returnType, null, ownerClassKey, -1, paramCount,
-                null, null, null, null, paramClassKey, null);
+                null, null, null, null, paramClassKey, -1, null);
     }
 
     /** 指定定位后要取的方法名（可选；不指定就由调用方决定怎么用） */
     public LocatorFeature withMethodHint(String methodName) {
         return new LocatorFeature(
                 kind, strings, superClass, returnType, paramTypes, derivedFrom, paramIndex, paramCount, usingString,
-                invokedReturnType, invokedParamTypes, fieldType, paramClassKey, methodName);
+                invokedReturnType, invokedParamTypes, fieldType, paramClassKey, invokeCountMin, methodName);
     }
 }

@@ -86,6 +86,18 @@ final class LocatorFeatures {
                         ViaClassMapping.ClassMethodKey.SETTINGS_ITEM_CLASS,
                         "void",
                         1));
+
+        // 设置项搜索索引（7.6.1 的 v23.a(Context)List）：7.7.0 是 cx2.a。
+        // 它是「聚合器」：对几十个设置子页的 (Context)->List 方法逐个 addAll。
+        //   - 返回 java.util.List、1 个参数
+        //   - 方法体里 invoke 了 ≥5 个 (Context)->List 方法
+        // 7.7.0 全 dex 里唯一命中 cx2.a（44 个）；另一个 (Context)List 方法的
+        // tk3.e 只 invoke 了 1 个，被 countMin 滤掉。7.6.1 上同样唯一命中 v23.a（45 个）
+        // （scan_settings_search.py 验证）。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.SETTINGS_SEARCH_INDEX,
+                LocatorFeature.byInvokeSignatureCountMin(
+                        "java.util.List", 1, 5, "java.util.List", "android.content.Context"));
     }
 
     static LocatorFeature get(ViaClassMapping.ClassMethodKey key) {
