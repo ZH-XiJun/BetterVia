@@ -189,6 +189,57 @@ final class LocatorFeatures {
                         "java.lang.String",
                         "java.lang.String",
                         "boolean"));
+
+        // ── 白名单组 ──────────────────────────────────────────────
+        //
+        // 7.6.1 的白名单类是 em2（VIA_CHECK_CLASS = em2 类名，WHITELIST_AD=em2.p、
+        // DOWNLOAD=em2.q、SCRIPT=em2.r、SNIFF=em2.s、CORE=em2.t）。
+        // 7.7.0 的对应类是 Lp13，但它只有 3 个 (String)Z 包装方法（a/b/c）+ 1 个
+        // (Set,String)Z 核心方法 d —— 比对确认：
+        //   em2.p (AD)      -> Lp13.a   （调用者 (String)Z 方法：ov.Y0 / qt.X0）
+        //   em2.r (SCRIPT)  -> Lp13.b   （调用者 (Context)V、()List、()V、...）
+        //   em2.s (SNIFF)   -> Lp13.c   （调用者 (II,String)V、q1()V r1()V）
+        //   em2.q (DOWNLOAD) -> 7.7.0 已无对应（只有 3 个包装方法）
+        // 依据：7.6.1 与 7.7.0 各包装方法的「被调用点签名集合」完全同构（find_caller
+        // 扫出来的同签名调用者 + 同数量），不是按混淆名或顺序猜的。
+
+        // 白名单类（7.6.1 em2 / 7.7.0 Lp13）：类里有唯一的 boolean(Set,String) 方法
+        // （7.6.1 em2.t / 7.7.0 Lp13.d 都是唯一）。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.VIA_CHECK_CLASS,
+                LocatorFeature.byClassWithMethod("boolean", "java.util.Set", "java.lang.String"));
+
+        // 广告豁免白名单：白名单类里被 (String)Z 方法调用的 (String)Z 包装方法。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.WHITELIST_AD,
+                LocatorFeature.byMethodCalledByAnyWhere(
+                        ViaClassMapping.ClassMethodKey.VIA_CHECK_CLASS,
+                        "boolean",
+                        new String[] {"java.lang.String"},
+                        "boolean",
+                        "java.lang.String"));
+
+        // 脚本白名单：白名单类里被 (Context)V 方法调用的 (String)Z 包装方法。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.WHITELIST_SCRIPT,
+                LocatorFeature.byMethodCalledByAnyWhere(
+                        ViaClassMapping.ClassMethodKey.VIA_CHECK_CLASS,
+                        "boolean",
+                        new String[] {"java.lang.String"},
+                        "void",
+                        "android.content.Context"));
+
+        // 资源嗅探白名单：白名单类里被 (int,int,String)V 方法调用的 (String)Z 包装方法。
+        TABLE.put(
+                ViaClassMapping.ClassMethodKey.WHITELIST_SNIFF,
+                LocatorFeature.byMethodCalledByAnyWhere(
+                        ViaClassMapping.ClassMethodKey.VIA_CHECK_CLASS,
+                        "boolean",
+                        new String[] {"java.lang.String"},
+                        "void",
+                        "int",
+                        "int",
+                        "java.lang.String"));
     }
 
     static LocatorFeature get(ViaClassMapping.ClassMethodKey key) {

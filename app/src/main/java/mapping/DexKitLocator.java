@@ -304,6 +304,10 @@ public final class DexKitLocator {
                 return findByMethodInStringClass(key, f);
             case FIELD_BY_WRITER:
                 return findByFieldByWriter(key, f, context);
+            case CLASS_WITH_METHOD:
+                return findByClassWithMethod(key, f);
+            case METHOD_CALLED_BY_SIG:
+                return findByMethodCalledBySig(key, f, context);
             default:
                 return null;
         }
@@ -818,6 +822,86 @@ public final class DexKitLocator {
         if (methods == null || methods.size() != 1) {
             LogUtils.log(
                     "[BetterVia-DexKit] method-in-string-class " + key.name() + " matched "
+                            + (methods == null ? 0 : methods.size()) + " methods (need exactly 1)");
+            return null;
+        }
+        MethodData hit = methods.get(0);
+        synchronized (sCache) {
+            sParams.put(key, splitParams(sigOf(hit)));
+        }
+        return new ViaClassMapping.ClassMethodMapping(
+                hit.getClassName(), hit.getMethodName(), "");
+    }
+
+    /**
+     * 类特征：类里有一个签名匹配的方法（唯一命中才采用）。
+     *
+     * 例：VIA_CHECK_CLASS = 类里有 boolean(Set,String) 方法 -> 7.6.1 Lem2、7.7.0 Lp13。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByClassWithMethod(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null) {
+            return null;
+        }
+        MethodMatcher m = MethodMatcher.create();
+        if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
+            m.returnType(f.returnType);
+        }
+        if (f.paramTypes != null && f.paramTypes.length > 0) {
+            m.paramTypes(f.paramTypes);
+        }
+        ClassMatcher cm = ClassMatcher.create().addMethod(m);
+        ClassDataList classes = bridge.findClass(FindClass.create().matcher(cm));
+        if (classes == null || classes.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] class-with-method " + key.name() + " matched "
+                            + (classes == null ? 0 : classes.size()) + " classes (need exactly 1)");
+            return null;
+        }
+        return toMapping(classes.get(0).getName(), f);
+    }
+
+    /**
+     * 在 owner 类里找「被任意类中某签名方法调用」的方法（唯一命中才采用）。
+     *
+     * 例：WHITELIST_AD/SCRIPT/SNIFF = 白名单类里的 (String)Z 包装方法，
+     * 分别被 (String)Z、(Context)V、(int,int,String)V 调用者调用。
+     */
+    private static ViaClassMapping.ClassMethodMapping findByMethodCalledBySig(
+            ViaClassMapping.ClassMethodKey key, LocatorFeature f, Context context) {
+        DexKitBridge bridge = sBridge;
+        if (bridge == null || f.derivedFrom == null) {
+            return null;
+        }
+        ViaClassMapping.ClassMethodMapping owner = locate(f.derivedFrom, context);
+        if (owner == null || owner.className == null || owner.className.isEmpty()) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] called-by-sig " + key.name()
+                            + ": owner class " + f.derivedFrom + " not located");
+            return null;
+        }
+        MethodMatcher caller = MethodMatcher.create();
+        if (f.invokedReturnType != null
+                && !f.invokedReturnType.isEmpty()
+                && !"*".equals(f.invokedReturnType)) {
+            caller.returnType(f.invokedReturnType);
+        }
+        if (f.invokedParamTypes != null && f.invokedParamTypes.length > 0) {
+            caller.paramTypes(f.invokedParamTypes);
+        }
+        MethodMatcher matcher =
+                MethodMatcher.create().declaredClass(owner.className).addCaller(caller);
+        if (f.returnType != null && !f.returnType.isEmpty() && !"*".equals(f.returnType)) {
+            matcher.returnType(f.returnType);
+        }
+        if (f.paramTypes != null && f.paramTypes.length > 0) {
+            matcher.paramTypes(f.paramTypes);
+        }
+        MethodDataList methods = bridge.findMethod(FindMethod.create().matcher(matcher));
+        if (methods == null || methods.size() != 1) {
+            LogUtils.log(
+                    "[BetterVia-DexKit] called-by-sig " + key.name() + " matched "
                             + (methods == null ? 0 : methods.size()) + " methods (need exactly 1)");
             return null;
         }

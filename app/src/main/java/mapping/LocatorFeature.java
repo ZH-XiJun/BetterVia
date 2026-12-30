@@ -38,6 +38,10 @@ public final class LocatorFeature {
         METHOD_IN_STRING_CLASS,
         /** 字段特征：在 derivedFrom 定位到的类里，找「被某个签名的方法写入」的字段 */
         FIELD_BY_WRITER,
+        /** 类特征：类里有指定签名的方法（唯一命中才采用） */
+        CLASS_WITH_METHOD,
+        /** 方法特征：在 derivedFrom 定位到的类里，找「被任意类中某签名方法调用」的方法 */
+        METHOD_CALLED_BY_SIG,
     }
 
     /** 特征类型 */
@@ -316,6 +320,37 @@ public final class LocatorFeature {
         return new LocatorFeature(
                 Kind.FIELD_BY_WRITER, null, null, writerName, writerParamTypes, ownerClassKey, -1, -1,
                 null, null, null, fieldType, null, -1, null);
+    }
+
+    /**
+     * 类特征：类里有一个签名匹配的方法。
+     *
+     * 例：VIA_CHECK_CLASS（7.6.1 的 em2 / 7.7.0 的 p13，白名单类）=「类里有
+     * boolean(Set,String) 方法」—— 7.6.1 唯一 Lem2、7.7.0 唯一 Lp13。
+     */
+    public static LocatorFeature byClassWithMethod(String methodReturnType, String... methodParamTypes) {
+        return new LocatorFeature(
+                Kind.CLASS_WITH_METHOD, null, null, methodReturnType, methodParamTypes, null, -1, -1,
+                null, null, null, null, null, -1, null);
+    }
+
+    /**
+     * 在 ownerClassKey 定位到的类里，找「被任意类中某签名方法调用」的方法。
+     *
+     * 例：WHITELIST_SNIFF（7.6.1 em2.s / 7.7.0 p13.c）= 白名单类里被
+     * (int,int,String)V 调用者调用的 (String)Z 方法。
+     *
+     * 与 METHOD_CALLED_BY 的区别：那个的 caller 限定在 owner 类里，这个不限。
+     */
+    public static LocatorFeature byMethodCalledByAnyWhere(
+            ViaClassMapping.ClassMethodKey ownerClassKey,
+            String targetReturnType,
+            String[] targetParamTypes,
+            String callerReturnType,
+            String... callerParamTypes) {
+        return new LocatorFeature(
+                Kind.METHOD_CALLED_BY_SIG, null, null, targetReturnType, targetParamTypes, ownerClassKey, -1,
+                -1, null, callerReturnType, callerParamTypes, null, null, -1, null);
     }
 
     /**
